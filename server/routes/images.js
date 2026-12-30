@@ -18,10 +18,11 @@ async function compressImage(buf, mime, maxDim) {
     return { mime, data: buf }
   }
   const animated = mime === 'image/gif' || mime === 'image/webp'
-  let img = sharp(buf, { animated, limitInputPixels: 80e6, pages: animated ? 400 : 1 })
-  const meta = await img.metadata()
-  const frames = meta.pages || 1
-  const animatedNow = animated && frames > 1
+  // asking for more frames than the file has is an error, so count them first
+  const meta = await sharp(buf, { limitInputPixels: 80e6 }).metadata()
+  const frames = animated ? Math.min(400, meta.pages || 1) : 1
+  let img = sharp(buf, { limitInputPixels: 80e6, pages: frames })
+  const animatedNow = frames > 1
   // animated images get a smaller box so frames x pixels stays reasonable
   const dim = animatedNow ? Math.min(maxDim, 480) : maxDim
   img = img.rotate().resize({ width: dim, height: dim, fit: 'inside', withoutEnlargement: true })

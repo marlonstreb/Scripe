@@ -66,11 +66,17 @@ export function modal(content, { wide = false, onClose } = {}) {
 export const fmtTime = (ms) => new Date(ms).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })
 export const ROLE_LABELS = { owner: 'Owner', coowner: 'Co-owner', editor: 'Editor', reviewer: 'Reviewer' }
 
-// Bind a <textarea>/<input> to a Y.Text so several people can type in it together.
+// Things the page fills in by itself, such as empty text for a new box, are stored with this origin: they are nobody's
+// edit, so Ctrl+Z must never take them away (tabsettings.js only tracks edits without an origin).
+export const SETUP = 'setup'
+
+// Bind a <textarea>/<input> to a Y.Text so several people can type in it together. Binding a box again moves it to the
+// new text, which is needed when its old one was replaced: writing to a deleted Y.Text is silently lost.
 export function bindText(el, ytext, editable) {
+  el.__unbind?.()
   el.value = ytext.toString()
   el.readOnly = !editable
-  el.addEventListener('input', () => {
+  const typed = () => {
     const a = ytext.toString()
     const b = el.value
     let s = 0
@@ -81,8 +87,8 @@ export function bindText(el, ytext, editable) {
       if (ea > s) ytext.delete(s, ea - s)
       if (eb > s) ytext.insert(s, b.slice(s, eb))
     })
-  })
-  ytext.observe(() => {
+  }
+  const changed = () => {
     const old = el.value
     const now = ytext.toString()
     if (old === now) return // this box made the change
@@ -92,7 +98,10 @@ export function bindText(el, ytext, editable) {
     if (pos > p) pos = Math.max(p, pos + (now.length - old.length))
     el.value = now
     if (document.activeElement === el) el.setSelectionRange(pos, pos)
-  })
+  }
+  el.addEventListener('input', typed)
+  ytext.observe(changed)
+  el.__unbind = () => { el.removeEventListener('input', typed); ytext.unobserve(changed) }
 }
 
 // Make a text input exactly as wide as what is typed in it (min..max px). Text stays left-aligned and is never scrolled off the left edge.

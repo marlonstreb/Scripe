@@ -147,15 +147,21 @@ export function dropGuests(id, email) {
 export const hostState = (id) => ({ on: hosted.has(id), url: hosted.has(id) ? url : '' })
 // kept for the Host window, which still calls it. The tunnel is now only started by Start
 export function warm() {}
+function stop() { child?.kill(); child = null; url = ''; pending = ''; sent.clear() }
 export async function setHost(id, on) {
   if (on) {
     if (!url) url = await (starting ||= ready().finally(() => { starting = null }))
+    // starting takes a while, and the project may have been deleted meanwhile
+    if (!db.prepare('SELECT 1 FROM projects WHERE id = ? AND deleted IS NULL').get(id)) {
+      if (!hosted.size) stop()
+      throw new Error('That project has been deleted.')
+    }
     hosted.add(id)
     announce()
   } else {
     hosted.delete(id)
     dropGuests(id)
-    if (!hosted.size) { child?.kill(); child = null; url = ''; pending = ''; sent.clear() }
+    if (!hosted.size) stop()
   }
   return hostState(id)
 }
@@ -265,7 +271,7 @@ export function admit(via, body) {
     if (!open) return { status: 403, error: 'That invite code has been used, has expired, or the host has stopped sharing.' }
   }
   const openLan = via === 'lan' && !!db.prepare("SELECT 1 FROM projects WHERE lan IN ('editor', 'reviewer') AND deleted IS NULL").get()
-  const allowed = invite || (u ? db.prepare('SELECT project_id FROM members WHERE email = ?').all(u.email).some((m) => reach(u.email, m.project_id, via)) : openLan)
+  const allowed = invite || openLan || (u && db.prepare('SELECT project_id FROM members WHERE email = ?').all(u.email).some((m) => reach(u.email, m.project_id, via)))
   if (!allowed) return { status: 403, error: 'Ask the host for a new invite code.' }
   if (!u) {
     const email = `guest-${random(8)}${GUEST_DOMAIN}`

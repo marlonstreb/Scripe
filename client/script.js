@@ -11,7 +11,7 @@ import { TextSelection } from '@tiptap/pm/state'
 import * as Y from 'yjs'
 import { ySyncPluginKey, absolutePositionToRelativePosition, relativePositionToAbsolutePosition } from '@tiptap/y-tiptap'
 import { Pagination } from './pagination.js'
-import { SuggestIns, SuggestDel, SuggestMode } from './suggest.js'
+import { SuggestIns, SuggestDel, SuggestMode, hasAccepted } from './suggest.js'
 import { Autofill } from './autofill.js'
 import { CommentHighlights } from './comments.js'
 import { estimatePages as estimateFromLines } from '../shared/layout.js'
@@ -82,6 +82,8 @@ function isCue(text) {
   return name.length <= 40 && name.split(/\s+/).length <= 4 && /\p{L}/u.test(name) && name === name.toUpperCase() &&
     !/[!?:,;…]$|\.$|--|—$/.test(name) && !/^(INT|EXT|EST|I\/E|FADE|CUT|DISSOLVE|SMASH|THE END)\b/.test(name)
 }
+
+const suggesting = (editor) => !!editor.extensionManager.extensions.find((e) => e.name === SuggestMode.name)?.options.ctx?.on
 
 // Changes a line's type. A parenthetical draws its own brackets, so typed ones around the whole line are removed.
 function retype(tr, pos, kind) {
@@ -183,7 +185,8 @@ const ScriptLine = Node.create({
         }
         const atEnd = off === node.content.size
         // a name typed in capitals on its own line becomes a character cue, with dialogue next
-        if (atEnd && kind === 'action' && isCue(node.textContent)) {
+        // (while suggesting, only one the person has just added themselves)
+        if (atEnd && kind === 'action' && isCue(node.textContent) && !(suggesting(this.editor) && hasAccepted(node))) {
           tr.setNodeMarkup($from.before(), undefined, { kind: 'character' })
           tr.split($from.pos, 1, [{ type: node.type, attrs: { kind: 'dialogue' } }])
           tr.setSelection(TextSelection.create(tr.doc, $from.pos + 2))
@@ -225,7 +228,7 @@ const ScriptLine = Node.create({
       new Plugin({
         appendTransaction: (trs, old, state) => {
           // never for people who can only read or suggest
-          if (!this.editor.isEditable || this.editor.extensionManager.extensions.find((e) => e.name === SuggestMode.name)?.options.ctx?.on) return null
+          if (!this.editor.isEditable || suggesting(this.editor)) return null
           if (!trs.some((t) => t.selectionSet) || trs.some((t) => isChangeOrigin(t))) return null
           const { selection } = state
           const { $from } = selection
@@ -378,7 +381,8 @@ export function toFountain(lines, tp = {}) {
     cue = l.kind === 'character'
     const paren = `(${t.trim().replace(/^\(|\)$/g, '')})`
     switch (l.kind) {
-      case 'scene': out.push('', /^(INT|EXT|EST|I\/E)/i.test(t) ? t.toUpperCase() : '.' + t.toUpperCase()); break
+      // other apps only read INT, EXT and so on as a heading when a stop, slash or space follows (not INTERROGATION ROOM)
+      case 'scene': out.push('', /^(INT|EXT|EST|I\/E)[.\/\s]/i.test(t) ? t.toUpperCase() : '.' + t.toUpperCase()); break
       case 'character': out.push('', t.toUpperCase()); break
       case 'paren': out.push(paren); break
       case 'extension':

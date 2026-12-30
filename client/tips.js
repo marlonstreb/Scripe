@@ -7,7 +7,8 @@ export function mountTips(sidebar) {
   const mod = mac ? '\u2318' : 'Ctrl', alt = mac ? 'Option' : 'Alt'
   const groups = [
     ['Script', [
-      ['Enter', 'New line'],
+      ['Enter', 'New line, or take the highlighted suggestion'],
+      ['Shift+Enter', 'New line, without taking the suggestion'],
       ['Tab / Shift+Tab', 'Next / previous line type'],
       [`${mod}+1\u20139, 0`, 'Scene, Action, Char, Dial, Paren, Trans, Shot, Intercut, Subhead, General'],
       [`${alt}+\u2191 / \u2193`, 'Previous / next page'],

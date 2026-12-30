@@ -9,6 +9,8 @@ Group=scripe
 WorkingDirectory=/opt/scripe
 Environment=NODE_ENV=production
 Environment=PORT=3000
+# only Caddy, on this machine, may connect: without this the site is also open on port 3000 with no HTTPS
+Environment=HOST=127.0.0.1
 Environment=DATA_DIR=/var/lib/scripe
 Environment=APP_URL=https://goob.click
 # Google sign-in: paste your OAuth client ID and uncomment

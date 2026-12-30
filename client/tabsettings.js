@@ -43,8 +43,12 @@ export function placeholderOn(paper) {
 
 export function mountTabSettings(root, sidebar, ydoc, editable, tabOf, { labels, scriptEditor }) {
   const ui = ydoc.getMap('ui')
-  const undo = new Y.UndoManager([ui, ydoc.getArray('characters'), ydoc.getMap('header'), ydoc.getMap('titlepage'),
-    ydoc.getMap('shots'), ydoc.getMap('scenes'), ydoc.getMap('shotmeta')])
+  const undo = new Y.UndoManager([ui, ydoc.getArray('characters'), ...['header', 'titlepage', 'shots', 'scenes', 'shotmeta', 'shotmarks',
+    'cards', 'lanes', 'tags', 'boardmeta', 'beats', 'beatmeta', 'scratch', 'scratchmeta'].map((name) => ydoc.getMap(name))])
+  // each scratchpad's writing is its own fragment. Typing in one has its own history; this is for deleting a whole pad
+  const pads = ydoc.getMap('scratchmeta')
+  const trackPads = () => undo.addToScope((pads.get('list') || []).map((p) => ydoc.getXmlFragment('scratchdoc-' + p.id)))
+  trackPads(); pads.observe(trackPads)
   // the screenplay text keeps its own history; it joins in when you press Ctrl+Z on another tab
   const script = scriptEditor && yUndoPluginKey.getState(scriptEditor.state)?.undoManager
   const stamp = (e) => e.stackItem.meta.set('at', Date.now())
@@ -52,8 +56,8 @@ export function mountTabSettings(root, sidebar, ydoc, editable, tabOf, { labels,
   // the tab each tracked change was made on, carried across to its redo step and back
   let movingFrom = null
   undo.on('stack-item-added', (e) => { stamp(e); e.stackItem.meta.set('tab', movingFrom || tabOf()) })
-  // every button press starts a new undo step, so "Clear all" never merges with the edit before it
-  const newStep = (e) => e.target.closest?.('button') && undo.stopCapturing()
+  // every button press (and every ✕) starts a new undo step, so "Clear all" never merges with the edit before it
+  const newStep = (e) => e.target.closest?.('button, .gbtn, .tile-x, .scratch-x, .sb-del, .menu-item') && undo.stopCapturing()
   document.addEventListener('click', newStep, true)
 
   const toast = (from) => {
@@ -257,9 +261,7 @@ export function mountTabSettings(root, sidebar, ydoc, editable, tabOf, { labels,
     if (e.key === 'Escape') return sidebar.close()
     const k = e.key.toLowerCase(), redo = k === 'y' || (k === 'z' && e.shiftKey)
     if (!(e.ctrlKey || e.metaKey) || (k !== 'z' && k !== 'y') || !editable) return
-    if (e.target.closest?.('.find-win')) return // the find boxes keep the browser's own undo
-    // untracked text boxes on these tabs keep the browser's own undo
-    if (['board', 'beats'].includes(tabOf()) && e.target.closest?.('input, textarea')) return
+    if (e.target.closest?.('.find-win, .chatwin, .cmt, .modal')) return // boxes that aren't part of the project keep the browser's own undo
     if (e.target.closest?.('.ProseMirror') && !(redo ? redoHere : undo.undoStack.at(-1)?.meta.get('at') > typedAt)) return
     redoHere = !redo || undo.redoStack.length > 1
     if (step(redo)) { e.preventDefault(); e.stopPropagation() }
@@ -268,5 +270,5 @@ export function mountTabSettings(root, sidebar, ydoc, editable, tabOf, { labels,
   window.addEventListener('hashchange', sync); window.addEventListener('scripe-tab', sync)
   root.append(sidebar.el, gear)
   sync(); apply()
-  return () => { paintBg(null); document.removeEventListener('click', newStep, true); script?.off('stack-item-added', stamp); script?.off('stack-item-updated', stamp); document.removeEventListener('keydown', key, true); window.removeEventListener('hashchange', sync); window.removeEventListener('scripe-tab', sync); for (const type of ['beforeinput', 'change', 'click']) document.removeEventListener(type, typed, true); undo.destroy() }
+  return () => { paintBg(null); pads.unobserve(trackPads); document.removeEventListener('click', newStep, true); script?.off('stack-item-added', stamp); script?.off('stack-item-updated', stamp); document.removeEventListener('keydown', key, true); window.removeEventListener('hashchange', sync); window.removeEventListener('scripe-tab', sync); for (const type of ['beforeinput', 'change', 'click']) document.removeEventListener(type, typed, true); undo.destroy() }
 }

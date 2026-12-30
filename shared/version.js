@@ -6,4 +6,4 @@
 //   2. the "Version" line in FEATURES.md
 //   3. "version" in package.json (no leading zeros there: 1.19.01 is written 1.19.1)
 //   4. both "version" lines for "scripe" at the top of package-lock.json
-export const VERSION = '1.46.04'
+export const VERSION = '1.46.05'

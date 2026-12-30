@@ -12,10 +12,13 @@ export { canEdit, canManage, PROJECT_TYPES }
 const dataDir = process.env.DATA_DIR || path.resolve('data')
 fs.mkdirSync(dataDir, { recursive: true })
 // Upgrading from the old name: carry the existing database over so no projects are lost.
-for (const ext of ['', '-wal', '-shm']) {
-  const old = path.join(dataDir, 'scriptio.db' + ext)
-  const next = path.join(dataDir, 'scripe.db' + ext)
-  if (fs.existsSync(old) && !fs.existsSync(path.join(dataDir, 'scripe.db'))) fs.renameSync(old, next)
+// The -wal file can hold the newest changes, so it goes along, and the database itself goes last: if this is
+// interrupted, it runs again.
+if (!fs.existsSync(path.join(dataDir, 'scripe.db'))) {
+  for (const ext of ['-wal', '-shm', '']) {
+    const old = path.join(dataDir, 'scriptio.db' + ext)
+    if (fs.existsSync(old)) fs.renameSync(old, path.join(dataDir, 'scripe.db' + ext))
+  }
 }
 export const db = new DatabaseSync(path.join(dataDir, 'scripe.db'))
 db.exec('PRAGMA journal_mode = WAL')

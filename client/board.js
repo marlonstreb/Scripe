@@ -6,7 +6,7 @@ import { placeholderOn } from './tabsettings.js'
 
 import * as Y from 'yjs'
 import { spellButton } from './spellcheck.js'
-import { h, bindText, modal, session } from './util.js'
+import { h, bindText, modal, session, SETUP } from './util.js'
 
 import { LIGHT, STICKY, PALETTE } from '../shared/palette.js'
 import { rotateStickyTextures } from './stickytexture.js'
@@ -137,7 +137,10 @@ export function mountBoard(root, ydoc, editable, { getSceneHeadings, getBeats, p
     editable ? null : h('span', { class: 'muted' }, 'View-only'),
     h('label', { class: 'zoomlabel' }, 'Size', slider), fitBtn,
     importBtn,
-    h('button', { class: 'clearbtn', disabled: !editable, title: 'Delete every sticky note', onclick: () => ydoc.transact(() => Array.from(cards.keys()).forEach((k) => cards.delete(k))) }, 'Clear all stickies'))
+    h('button', { class: 'clearbtn', disabled: !editable, title: 'Delete every sticky note', onclick: () => {
+      if (!cards.size || !confirm(cards.size === 1 ? 'Delete the only sticky note?' : `Delete all ${cards.size} sticky notes?`)) return
+      ydoc.transact(() => Array.from(cards.keys()).forEach((k) => cards.delete(k)))
+    } }, 'Clear all stickies'))
   root.append(bar, wrap)
 
   // ---------- geometry ----------
@@ -574,7 +577,7 @@ export function mountBoard(root, ydoc, editable, { getSceneHeadings, getBeats, p
     grip.append(sw, h('span', { class: 'gdrag' }), photo, del)
 
     let header = card.get('header')
-    if (!isBeat && !header && editable) { header = new Y.Text(); card.set('header', header) }
+    if (!isBeat && !header && editable) { header = new Y.Text(); ydoc.transact(() => card.set('header', header), SETUP) }
     bindText(head, isBeat ? card.get('text') : (header || new Y.Text()), editable)
     const ctx = document.createElement('canvas').getContext('2d')
     const fit = () => {
@@ -699,16 +702,18 @@ export function mountBoard(root, ydoc, editable, { getSceneHeadings, getBeats, p
     sizer.style.width = iw * S + 'px'; sizer.style.height = Math.floor(ih * S) + 'px'
   }
 
+  const dropNote = (id) => { const el = els.get(id); el.__dispose?.(); el.remove(); els.delete(id); tiles.get(id)?.remove(); tiles.delete(id) }
   function sync() {
+    // a restored version can put a new note or lane under the same id: start its element afresh
+    for (const [id, el] of els) if (el.__of !== cards.get(id)) dropNote(id)
+    for (const [id, el] of laneEls) if (el.__of !== lanes.get(id)) { el.remove(); laneEls.delete(id) }
     cards.forEach((card, id) => {
-      if (!els.has(id)) { const el = build(id, card); els.set(id, el); inner.append(el) }
+      if (!els.has(id)) { const el = build(id, card); el.__of = card; els.set(id, el); inner.append(el) }
       if (parked(card)) {
         if (!tiles.has(id)) { const t = buildTile(id, card); tiles.set(id, t) }
       } else if (tiles.has(id)) { tiles.get(id).remove(); tiles.delete(id) }
     })
-    for (const [id, el] of els) if (!cards.has(id)) { el.__dispose?.(); el.remove(); els.delete(id); tiles.get(id)?.remove(); tiles.delete(id) }
-    lanes.forEach((lane, id) => { if (!laneEls.has(id)) { const el = buildLane(id, lane); laneEls.set(id, el); inner.prepend(el) } })
-    for (const [id, el] of laneEls) if (!lanes.has(id)) { el.remove(); laneEls.delete(id) }
+    lanes.forEach((lane, id) => { if (!laneEls.has(id)) { const el = buildLane(id, lane); el.__of = lane; laneEls.set(id, el); inner.prepend(el) } })
     laneEls.forEach((_, id) => paintLane(id))
     const order = [...tiles].sort((a, b) => (cards.get(a[0]).get('parkedAt') ?? 0) - (cards.get(b[0]).get('parkedAt') ?? 0))
     trayList.replaceChildren(...order.map(([, t]) => t))

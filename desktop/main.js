@@ -1,4 +1,4 @@
-import { app, BrowserWindow, ipcMain, Menu, shell, dialog, screen } from 'electron'
+import { app, BrowserWindow, ipcMain, Menu, shell, dialog, screen, Notification } from 'electron'
 import { spawn } from 'node:child_process'
 import fs from 'node:fs'
 import os from 'node:os'
@@ -43,14 +43,18 @@ let quitting = false
 let data = null
 let stopHosting = null
 
-function open(partition = 'persist:main') {
+function open(partition = 'persist:main', start = url) {
   const win = new BrowserWindow({ show: false, width: 1280, height: 850, minWidth: 1000, minHeight: 650, icon: path.join(here, 'icon.ico'), webPreferences: { partition, preload: path.join(here, 'preload.cjs') } })
   // open as a maximized window (title bar and taskbar stay)
   win.maximize()
   win.show()
   // pages from another computer get as little as possible
   win.webContents.setWindowOpenHandler(({ url: u }) => {
-    if (originOf(u) === originOf(url)) return { action: 'allow' }
+    // made here rather than by Electron, so the new window gets the same guards, menu and save prompt as this one
+    if (originOf(u) === originOf(url)) {
+      if (originOf(win.webContents.getURL()) === originOf(url)) open(partition, u)
+      return { action: 'deny' }
+    }
     if (/^(https?|mailto):/i.test(u)) shell.openExternal(u) // never file: or other programs' links
     return { action: 'deny' }
   })
@@ -89,7 +93,7 @@ function open(partition = 'persist:main') {
   })
   watchSaves(win)
   watchHost(win)
-  win.loadURL(url).catch(() => {})
+  win.loadURL(start).catch(() => {})
   // closing the last window asks first, while it is still there to cancel back to
   win.on('close', (e) => {
     if (quitting || !files || BrowserWindow.getAllWindows().length > 1) return
@@ -152,8 +156,9 @@ function watchSaves(win) {
     const id = projectOf(wc)
     if (id === showing.get(wc)) return
     showing.set(wc, id)
-    saved.delete(id)
-    if (id && !keep(id)) setTimeout(() => !saved.has(id) && keep(id), 1500)
+    // a second window on the same project shares the first one's last save
+    if (!BrowserWindow.getAllWindows().some((w) => w !== win && projectOf(w.webContents) === id)) saved.delete(id)
+    if (id && !saved.has(id) && !keep(id)) setTimeout(() => !saved.has(id) && keep(id), 1500)
   }
   wc.on('did-navigate', moved)
   wc.on('did-navigate-in-page', moved)
@@ -229,7 +234,9 @@ else {
       ipcMain.handle('lan-list', (e) => (ours(e) ? lanProjects() : []))
       files = await import('./files.js')
       const { db } = await import('../server/db.js')
-      files.start(db, home, process.env.DATA_DIR)
+      files.start(db, home, process.env.DATA_DIR, (title) => new Notification({
+        title: 'Scripe', body: `The file for “${title}” in your Scripe folder can’t be updated. Another program may have it open. Your work is still saved inside Scripe.`,
+      }).show())
       collab = (await import('../server/collab.js')).hocuspocus
       Y = await import('yjs')
       data = db
@@ -254,7 +261,7 @@ else {
         const put = data.prepare('UPDATE docs SET data = ?, updated = ? WHERE project_id = ?')
         for (const id of open) if (saved.has(id)) put.run(saved.get(id), Date.now(), id)
       }
-      files.sync()
+      files.sync(true)
       app.exit(0)
     }, 2500)
   })

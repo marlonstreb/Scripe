@@ -21,6 +21,7 @@ const link = (href, text) => h('a', { href }, text)
 
 export function renderAuth(hash, render) {
   const [, view = 'login', token] = hash.split('/')
+  const desktop = window.scripeDesktop && location.hostname === '127.0.0.1'
   const err = h('div', { class: 'auth-msg', role: 'alert' })
   const fail = (m) => { err.classList.remove('ok'); err.textContent = m }
   const field = (type, label, autocomplete) => h('input', { type, placeholder: label, 'aria-label': label, autocomplete, required: true })
@@ -81,8 +82,8 @@ export function renderAuth(hash, render) {
     }).catch(() => { or.hidden = google.hidden = false; google.textContent = 'Google sign-in couldn’t load. Use your email instead.' })
   } else if (view === 'forgot') {
     content = [
-      h('p', {}, 'Enter your email and we’ll send a link to set a new password. Check your spam folder if it doesn’t arrive.'),
-      form([email], 'Send reset link', '/forgot', () => ({ email: email.value }), () => { err.classList.add('ok'); err.textContent = 'If that email has an account, a reset link is on its way. It works for 1 hour.' }),
+      h('p', {}, desktop ? 'Enter the email of your account on this computer to choose a new password.' : 'Enter your email and we’ll send a link to set a new password. Check your spam folder if it doesn’t arrive.'),
+      form([email], desktop ? 'Continue' : 'Send reset link', '/forgot', () => ({ email: email.value }), (r) => { if (r.reset) return void (location.hash = r.reset); err.classList.add('ok'); err.textContent = 'If that email has an account, a reset link is on its way. It works for 1 hour.' }),
       link('#/login', 'Back to log in'),
     ]
   } else if (view === 'reset') {
@@ -92,7 +93,7 @@ export function renderAuth(hash, render) {
   }
 
   // desktop app only: a text link under the sign up button
-  if (window.scripeDesktop && location.hostname === '127.0.0.1' && (view === 'login' || view === 'signup')) {
+  if (desktop && (view === 'login' || view === 'signup')) {
     content.push(h('button', { class: 'auth-offline', type: 'button', onclick: async () => {
       try { const r = await api('/offline', 'POST', {}); session.save(r.token, 'always'); location.hash = '#/' } catch (x) { fail(x.message) }
     } }, 'No thanks, I’ll work offline'))

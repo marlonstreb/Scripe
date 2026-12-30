@@ -12,7 +12,8 @@ import { openTemplates, TPL_ICON } from './shottemplates.js'
 import { findButton } from './findreplace.js'
 import * as Y from 'yjs'
 import { spellButton } from './spellcheck.js'
-import { h, bindText, session } from './util.js'
+import { h, bindText, session, SETUP } from './util.js'
+import { limit } from './titlepage.js'
 import { popup } from './board.js'
 
 // Shot types offered while typing in the header of a frame: [abbreviation, description]
@@ -317,7 +318,7 @@ export function mountStoryboard(root, ydoc, editable, { projectId, getSceneHeadi
 
   // one scene = a header (fold arrow, name, count, buttons) and a grid of its frames
   function buildSection(id, sc) {
-    if (!sc.get('name') && editable) sc.set('name', new Y.Text())
+    if (!sc.get('name') && editable) ydoc.transact(() => sc.set('name', new Y.Text()), SETUP)
     const chev = h('button', { type: 'button', class: 'sc-chev', title: 'Show or hide the shots', 'aria-label': 'Show or hide the shots', innerHTML: CHEVRON })
     const name = h('input', { class: 'sc-name', placeholder: 'Scene name', spellcheck: false, autocomplete: 'off' })
     const n = h('span', { class: 'sc-count muted' })
@@ -448,14 +449,9 @@ export function mountStoryboard(root, ydoc, editable, { projectId, getSceneHeadi
     link.hidden = true
     const el = h('div', { class: 'sb-card' }, h('div', { class: 'sb-top' }, num, head, jump, ...acts, del), pic, h('div', { class: 'sb-capwrap' }, cap, link))
 
-    // the caption holds at most two lines: stop at one line break, and trim whatever would spill onto a third line
-    const clamp = () => {
-      const lines = cap.value.split('\n')
-      if (lines.length > 2) cap.value = lines.slice(0, 2).join('\n') + lines.slice(2).join(' ')
-      let guard = 400
-      while (cap.scrollHeight > cap.clientHeight + 1 && cap.value.length && guard--) cap.value = cap.value.slice(0, -1)
-    }
-    cap.addEventListener('input', clamp)      // registered before bindText, so the shared text only ever sees the trimmed value
+    // the caption shows two lines, and typing that would spill onto a third is refused. Text that is already longer
+    // (a shot made from a passage, or a narrower screen) is never cut: the box scrolls.
+    limit(cap, () => cap.value.split('\n').length <= 2 && cap.scrollHeight <= cap.clientHeight + 1)
     bindText(head, shot.get('header'), editable)
     bindText(cap, shot.get('text'), editable)
     wireAutofill(head)
@@ -536,7 +532,6 @@ export function mountStoryboard(root, ydoc, editable, { projectId, getSceneHeadi
     el.__link = link
     el.__real = real
     el.__jump = jump
-    el.__clamp = clamp
     return el
   }
 
@@ -591,10 +586,11 @@ export function mountStoryboard(root, ydoc, editable, { projectId, getSceneHeadi
   }
 
   function sync() {
-    shots.forEach((shot, id) => { if (!els.has(id)) els.set(id, build(id, shot)) })
-    for (const [id, el] of els) if (!shots.has(id)) { el.remove(); els.delete(id) }
-    scenes.forEach((sc, id) => { if (!secEls.has(id)) secEls.set(id, buildSection(id, sc)) })
-    for (const [id, el] of secEls) if (!scenes.has(id)) { el.remove(); secEls.delete(id) }
+    // gone, or a restored version put a new shot or scene under the same id
+    for (const [id, el] of els) if (el.__of !== shots.get(id)) { el.remove(); els.delete(id) }
+    for (const [id, el] of secEls) if (el.__of !== scenes.get(id)) { el.remove(); secEls.delete(id) }
+    shots.forEach((shot, id) => { if (!els.has(id)) { const el = build(id, shot); el.__of = shot; els.set(id, el) } })
+    scenes.forEach((sc, id) => { if (!secEls.has(id)) { const el = buildSection(id, sc); el.__of = sc; secEls.set(id, el) } })
     if (view && !scenes.has(view)) view = null
     if (lastScene && lastScene !== 'none' && !scenes.has(lastScene)) lastScene = null
 
@@ -655,7 +651,7 @@ export function mountStoryboard(root, ydoc, editable, { projectId, getSceneHeadi
       collapsed.delete(sc || 'none'); sync()
       requestAnimationFrame(() => els.get(id)?.scrollIntoView({ block: 'center' }))
     },
-    onShow() { sync(); layout(); els.forEach((el) => el.__clamp()) },
+    onShow() { sync(); layout() },
     destroy() { ro.disconnect(); closeMenu(); clearTimeout(noteTimer) },
   }
 }

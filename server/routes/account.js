@@ -6,6 +6,7 @@ import { OAuth2Client } from 'google-auth-library'
 import { db, hashPassword, checkPassword, randomColour } from '../db.js'
 import { APP_URL } from '../config.js'
 import { mailer } from '../mail.js'
+import { closeLive } from '../collab.js'
 import { app, clean, normEmail, validEmail, auth, attempts, limited, count, badPassword, signIn, viaOf } from '../http.js'
 
 // Desktop app: a local account with no sign-up. Refused for anyone coming over the network.
@@ -97,6 +98,7 @@ app.post('/api/google', async (req, res) => {
       // sign-up doesn't verify emails, so drop any password and sessions made before the real owner arrived
       db.prepare("UPDATE users SET pass_hash = '!', google_sub = ? WHERE id = ?").run(p.sub, u.id)
       db.prepare('DELETE FROM sessions WHERE user_id = ?').run(u.id)
+      closeLive((c) => c.user?.id === u.id)
     } else {
       const name = clean(p.name || email.split('@')[0], 60)
       const info = db.prepare("INSERT INTO users (email, name, pass_hash, created, google_sub, color) VALUES (?, ?, '!', ?, ?, ?)").run(email, name, Date.now(), p.sub, randomColour())
@@ -114,9 +116,13 @@ app.post('/api/forgot', (req, res) => {
   if (limited(res, 'forgot ' + req.ip, 10) || limited(res, 'forgot ' + email, 3)) return
   count('forgot ' + req.ip); count('forgot ' + email)
   const u = db.prepare('SELECT id FROM users WHERE email = ?').get(email)
+  // the desktop app has no email and no visible log, and only answers here on this computer: go straight to the new password
+  const here = process.env.DESKTOP && !mailer
+  if (here && (!u || /@scripe\.(guest|local)$/.test(email))) return res.status(404).json({ error: 'No account on this computer uses that email.' })
   if (u) {
     const token = crypto.randomBytes(32).toString('hex')
     db.prepare('INSERT INTO resets (hash, user_id, expires) VALUES (?, ?, ?)').run(sha(token), u.id, Date.now() + 3600000)
+    if (here) return res.json({ ok: true, reset: `#/reset/${token}` })
     const url = `${APP_URL}/#/reset/${token}`
     if (!mailer) console.log(`Password reset for ${email}: ${url}`)
     else mailer.sendMail({ from: process.env.MAIL_FROM || 'Scripe <no-reply@localhost>', to: email, subject: 'Reset your Scripe password', text: `Set a new password (link works for 1 hour):\n${url}\n\nIf you didn't ask for this, ignore this email.` }).catch((e) => console.error('Reset email failed:', e.message))
@@ -132,11 +138,14 @@ app.post('/api/reset', (req, res) => {
   db.prepare('UPDATE users SET pass_hash = ? WHERE id = ?').run(hashPassword(password), r.user_id)
   db.prepare('DELETE FROM resets WHERE user_id = ?').run(r.user_id)
   db.prepare('DELETE FROM sessions WHERE user_id = ?').run(r.user_id)
+  closeLive((c) => c.user?.id === r.user_id)
   res.json({ ok: true })
 })
 
 app.post('/api/logout', auth, (req, res) => {
-  db.prepare('DELETE FROM sessions WHERE token = ?').run((req.headers.authorization || '').replace(/^Bearer /, ''))
+  const token = (req.headers.authorization || '').replace(/^Bearer /, '')
+  db.prepare('DELETE FROM sessions WHERE token = ?').run(token)
+  closeLive((c) => c.token === token)
   res.json({ ok: true })
 })
 

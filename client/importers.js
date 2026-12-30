@@ -82,7 +82,7 @@ async function highland(bytes) {
   const files = await unzip(bytes)
   const name = pick(files, (n) => /(^|\/)text\.(md|markdown|fountain)$/i.test(n))[0] || pick(files, (n) => /\.fountain$/i.test(n))[0]
   if (!name) throw new Error('No script was found inside that Highland file.')
-  return parseScript(await files.get(name)(), { fountain: true, titleBlock: true })
+  return parseScript(await files.get(name)(), { fountain: true, titleBlock: true, numbers: true })
 }
 
 // ----- Word: use the paragraph style when it names a line type, otherwise read the layout like a pasted script -----

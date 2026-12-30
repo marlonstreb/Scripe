@@ -25,6 +25,12 @@ app.patch('/api/projects/:id', auth, projectAccess, needManage, (req, res) => {
 // Deleting moves the project to the trash of every owner and co-owner; nothing is erased until it is deleted from there.
 app.delete('/api/projects/:id', auth, projectAccess, needManage, async (req, res) => {
   db.prepare('UPDATE projects SET deleted = ?, deleted_by = ? WHERE id = ?').run(Date.now(), req.user.email, req.params.id)
+  // stop sharing it too: in the trash there is no Stop button, and restoring must not put it back online
+  if (hostState(req.params.id).on) await setHost(req.params.id, false)
+  cancelInvites(req.params.id)
+  db.prepare('UPDATE projects SET lan = NULL WHERE id = ?').run(req.params.id)
+  db.prepare("DELETE FROM members WHERE project_id = ? AND invited_by = 'lan'").run(req.params.id)
+  refresh()
   await hocuspocus.closeConnections?.(req.params.id)
   res.json({ ok: true })
 })
@@ -59,7 +65,7 @@ function applyAccess(id, email) {
   const role = roleFor(id, email)
   for (const c of hocuspocus.documents.get(id)?.getConnections() || []) {
     if (c.context?.user?.email !== email) continue
-    if (role) c.readOnly = !(canEdit(role) || canSuggest(role))
+    if (role) { c.readOnly = !(canEdit(role) || canSuggest(role)); c.context.user.role = role }
     else c.close()
   }
 }

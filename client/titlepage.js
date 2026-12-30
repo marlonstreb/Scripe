@@ -1,7 +1,7 @@
 // The script title page.
 
 import * as Y from 'yjs'
-import { h, bindText } from './util.js'
+import { h, bindText, SETUP } from './util.js'
 
 const CH = 9.6                 // one Courier 12pt character, in CSS px (0.1in)
 const TITLE_MAX = 624          // 6.5in: between the 1in margins
@@ -12,13 +12,14 @@ const textWidth = (t) => { pen.font = "16px 'Courier Prime', monospace"; return 
 const grow = (el) => { if (!el.offsetParent) return; el.style.height = '0'; el.style.height = el.scrollHeight + 'px' }
 
 // Refuses typed or pasted characters that don't fit: only as much of the new text as fits is kept. Deleting always works.
-// Must be attached before the field is bound to the shared text.
-function limit(el, fits) {
+// Must be attached before the field is bound to the shared text. Also used by the storyboard's captions.
+export function limit(el, fits) {
   let old = el.value
   el.addEventListener('beforeinput', () => { old = el.value })
   el.addEventListener('input', (e) => {
     const now = el.value
-    if (e.inputType?.startsWith('delete') || fits()) return
+    // no inputType: set from code (find and replace), where `old` may be long out of date
+    if (!e.inputType || e.inputType.startsWith('delete') || fits()) return
     let a = 0, z = 0
     while (a < old.length && old[a] === now[a]) a++
     while (z < old.length - a && z < now.length - a && old[old.length - 1 - z] === now[now.length - 1 - z]) z++
@@ -95,16 +96,13 @@ export function mountTitlePage(root, ydoc, editable, onTitle) {
     el.focus({ preventScroll: true }); el.setSelectionRange(pos, pos)
   })
 
-  const bound = new Set()
+  const bound = new Map() // key -> the text its box is on. Restoring a version puts new texts in the map
   function bindAll() {
     for (const [key, el] of Object.entries(fields)) {
-      if (bound.has(key)) continue
-      let yt = map.get(key)
-      if (!yt && editable) {
-        yt = new Y.Text()
-        map.set(key, yt)
-      }
-      if (yt) { bindText(el, yt, editable); bound.add(key) } else el.readOnly = true
+      if (!map.get(key) && editable) ydoc.transact(() => map.set(key, new Y.Text()), SETUP)
+      const yt = map.get(key)
+      if (!yt) el.readOnly = true
+      else if (bound.get(key) !== yt) { bound.set(key, yt); bindText(el, yt, editable) }
     }
     sync()
   }
@@ -115,8 +113,7 @@ export function mountTitlePage(root, ydoc, editable, onTitle) {
     const el = fields[key]
     if (!el || !editable) return
     bindAll()
-    let yt = map.get(key)
-    if (!yt) { yt = new Y.Text(); map.set(key, yt); bindText(el, yt, editable); bound.add(key) }
+    const yt = map.get(key)
     ydoc.transact(() => { yt.delete(0, yt.length); if (value) yt.insert(0, value) })
     el.value = value || ''
     if (key === 'title') onTitle?.(value || '')

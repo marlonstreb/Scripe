@@ -1,7 +1,7 @@
 {
   "name": "scripe",
   "//version": "VERSION IS WRITTEN IN SEVERAL PLACES. If you change it, also change shared/version.js, the Version line in FEATURES.md and both scripe version lines in package-lock.json. No leading zeros here: 1.19.01 is written 1.19.1. Update the version for every feature addition (add 1 to the SECOND number, reset the third to 00) and every big fix or minor feature addition (add 1 to the THIRD number only).",
-  "version": "1.46.4",
+  "version": "1.46.5",
   "private": true,
   "type": "module",
   "scripts": {

@@ -1,21 +1,24 @@
 // Suggestion mode: tracked insertions and deletions that can be accepted or rejected.
 
 import { Mark, Extension } from '@tiptap/core'
-import { Plugin, TextSelection } from '@tiptap/pm/state'
+import { Plugin, Selection, TextSelection } from '@tiptap/pm/state'
+import { isChangeOrigin } from '@tiptap/extension-collaboration'
 
 const sugAttrs = {
   id: { default: null, parseHTML: (el) => el.getAttribute('data-sid'), renderHTML: (a) => ({ 'data-sid': a.id }) },
   author: { default: '', parseHTML: (el) => el.getAttribute('data-author'), renderHTML: (a) => ({ 'data-author': a.author }) },
   time: { default: 0, parseHTML: (el) => Number(el.getAttribute('data-time')) || 0, renderHTML: (a) => ({ 'data-time': a.time }) },
 }
+// The two marks can share text: that is somebody's pending addition which somebody else wants gone, and settling one
+// leaves the other pending.
 export const SuggestIns = Mark.create({
-  name: 'suggestIns', inclusive: false, excludes: 'suggestDel',
+  name: 'suggestIns', inclusive: false, excludes: '',
   addAttributes: () => sugAttrs,
   parseHTML: () => [{ tag: 'ins[data-sid]' }],
   renderHTML: ({ HTMLAttributes }) => ['ins', { ...HTMLAttributes, class: 'sug-ins' }, 0],
 })
 export const SuggestDel = Mark.create({
-  name: 'suggestDel', inclusive: false, excludes: 'suggestIns',
+  name: 'suggestDel', inclusive: false, excludes: '',
   addAttributes: () => sugAttrs,
   parseHTML: () => [{ tag: 'del[data-sid]' }],
   renderHTML: ({ HTMLAttributes }) => ['del', { ...HTMLAttributes, class: 'sug-del' }, 0],
@@ -25,6 +28,28 @@ const newId = () => Math.random().toString(36).slice(2, 10)
 
 function hasMark(node, type) { return !!node && node.marks.some((m) => m.type === type) }
 function mine(node, type, ctx) { return !!node && node.marks.some((m) => m.type === type && m.attrs.author === ctx.author) }
+
+const added = (node) => node.marks.some((m) => m.type.name === 'suggestIns')
+// does this line hold any text that isn't a pending addition?
+export const hasAccepted = (line) => { let found = false; line.forEach((c) => { if (!added(c)) found = true }); return found }
+// Do both documents read the same once pending additions are left out? Lines with nothing else in them don't count.
+// The server holds reviewers to the same rule (server/reviewers.js).
+function keepsText(a, b) {
+  let s = 0, ea = a.childCount, eb = b.childCount
+  while (s < ea && s < eb && a.child(s) === b.child(s)) s++
+  while (ea > s && eb > s && a.child(ea - 1) === b.child(eb - 1)) { ea--; eb-- }
+  const accepted = (doc, end) => {
+    const out = []
+    for (let i = s; i < end; i++) {
+      const line = doc.child(i)
+      let text = ''
+      line.forEach((c) => { if (!added(c)) text += c.text || '' })
+      if (text) out.push([line.attrs.kind || '', text])
+    }
+    return JSON.stringify(out)
+  }
+  return accepted(a, ea) === accepted(b, eb)
+}
 
 // Mark [from,to) as deleted. Text that is one of my own pending insertions is really removed instead.
 function suggestDelete(tr, from, to, ctx) {
@@ -74,6 +99,9 @@ export const SuggestMode = Extension.create({
   addProseMirrorPlugins() {
     const ctx = this.options.ctx || { on: false, author: '' }
     return [new Plugin({
+      // Whatever tries it (a drop, another line type, joining or splitting lines), text that is already in the script
+      // stays as it is while suggesting. Edits made on purpose, like accepting a suggestion, are marked 'direct'.
+      filterTransaction: (tr, state) => !ctx.on || !tr.docChanged || isChangeOrigin(tr) || !!tr.getMeta('direct') || keepsText(state.doc, tr.doc),
       props: {
         handleTextInput(view, from, to, text) {
           if (!ctx.on) return false
@@ -88,7 +116,27 @@ export const SuggestMode = Extension.create({
           suggestInsert(view, from, to, text, ctx)
           return true
         },
+        // text dragged here is an addition, and where it was dragged from becomes a suggested deletion
+        handleDrop(view, event, slice, moved) {
+          if (!ctx.on) return false
+          const at = view.posAtCoords({ left: event.clientX, top: event.clientY })?.pos
+          const text = slice.content.textBetween(0, slice.content.size, ' ')
+          const { from, to } = view.state.selection
+          if (at === undefined || !text || !view.state.doc.resolve(at).parent.inlineContent || (moved && at >= from && at <= to)) return true
+          const { tr, schema } = view.state
+          if (moved) suggestDelete(tr, from, to, ctx)
+          const spot = tr.mapping.map(at)
+          view.dispatch(tr.replaceWith(spot, spot, schema.text(text, [schema.marks.suggestIns.create({ id: newId(), author: ctx.author, time: Date.now() })])))
+          return true
+        },
         handleKeyDown(view, e) {
+          if (ctx.on && e.key === 'Enter' && !view.state.selection.empty) {
+            // strike the highlighted text, then let Enter start its new line after it
+            const { from, to } = view.state.selection, { tr } = view.state
+            suggestDelete(tr, from, to, ctx)
+            view.dispatch(tr.setSelection(Selection.near(tr.doc.resolve(tr.mapping.map(to)), -1)))
+            return false
+          }
           if (!ctx.on || (e.key !== 'Backspace' && e.key !== 'Delete')) return false
           const { state } = view
           const { suggestDel } = state.schema.marks
@@ -203,7 +251,7 @@ export function resolveSuggestions(view, ids, accept) {
   const set = new Set(ids)
   const all = listSuggestions(view.state.doc).filter((s) => set.has(s.id))
   const { suggestIns, suggestDel } = view.state.schema.marks
-  const tr = view.state.tr
+  const tr = view.state.tr.setMeta('direct', true)
   const removals = []
   for (const s of all) {
     for (const [a, b] of s.ins) (accept ? tr.removeMark(a, b, suggestIns) : removals.push([a, b]))

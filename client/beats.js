@@ -3,7 +3,7 @@
 import { findButton } from './findreplace.js'
 import * as Y from 'yjs'
 import { spellButton } from './spellcheck.js'
-import { h, bindText } from './util.js'
+import { h, bindText, SETUP } from './util.js'
 
 // Save the Cat beats. Page targets assume a ~110 page script.
 export const BEATS = [
@@ -74,7 +74,7 @@ export const BEAT_GUIDE = [
 
 export function mountBeats(root, ydoc, editable, { projectId, onImport }) {
   const beats = ydoc.getMap('beats'), bmeta = ydoc.getMap('beatmeta')
-  const bound = new Set()
+  const bound = new Map() // beat -> the text its box is on. Restoring a version puts new texts in the map
   const fields = []
   const mk = (key, el) => { fields.push([key, el]); return el }
   const key = `scripe_beats_layout_${projectId}`
@@ -161,18 +161,10 @@ export function mountBeats(root, ydoc, editable, { projectId, onImport }) {
 
   function bindAll() {
     for (const [k, el] of fields) {
-      if (bound.has(k)) continue
-      let yt = beats.get(k)
-      if (!yt && editable) {
-        yt = new Y.Text()
-        beats.set(k, yt)
-      }
-      if (yt) {
-        bindText(el, yt, editable)
-        bound.add(k)
-      } else {
-        el.readOnly = true
-      }
+      if (!beats.get(k) && editable) ydoc.transact(() => beats.set(k, new Y.Text()), SETUP)
+      const yt = beats.get(k)
+      if (!yt) el.readOnly = true
+      else if (bound.get(k) !== yt) { bound.set(k, yt); bindText(el, yt, editable) }
     }
   }
   beats.observe(bindAll)

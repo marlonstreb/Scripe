@@ -5,7 +5,7 @@ import { baseName, shortNames, splitName } from './aliases.js'
 import * as Y from 'yjs'
 import { splitPrefix, spell, titled } from './prefixes.js'
 import { spellButton } from './spellcheck.js'
-import { h, bindText, session, PHOTO_ICON } from './util.js'
+import { h, bindText, session, PHOTO_ICON, SETUP } from './util.js'
 
 // "MARY (V.O.)" / "MARY (CONT'D)" / "MARY ^" all mean the character MARY
 export const normName = (raw) => String(raw || '').replace(/\s*\^$/, '').replace(/\s*\([^)]*\)/g, ' ').replace(/\s+/g, ' ').trim().toUpperCase()
@@ -40,7 +40,7 @@ export function mountCharacters(panel, ydoc, editable, { getScriptNames, project
     let t = m.get(f)
     if (!(t instanceof Y.Text)) {
       t = new Y.Text(typeof t === 'string' ? t : '')
-      if (editable) m.set(f, t)
+      if (editable) ydoc.transact(() => m.set(f, t), SETUP)
     }
     return t
   }

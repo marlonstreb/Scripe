@@ -10,11 +10,11 @@ const NARRATIVE_RE = /^(He|She|They|His|Her|Their|Suddenly|Beat\b|Silence|Pause|
 const NOISE_RES = [
   /^\(?\s*(CONTINUED|MORE)\s*\)?:?$/i,
   /^(CONTINUED|CONT'D)\s*:?\s*(\(\d+\))?$/i,
-  /^\d{1,3}\.?$/,                       // a bare page number
   /^[-–—]\s*\d{1,3}\s*[-–—]$/,          // - 12 -
   /^page\s+\d+(\s+of\s+\d+)?$/i,
   /^\d{1,3}[A-Z]?\s+(CONTINUED|\(CONTINUED\))\s*:?\s*\d{0,3}[A-Z]?$/i,
 ]
+const PAGE_NO = /^\d{1,3}\.?$/
 
 const upper = (s) => /[A-Z]/.test(s) && s === s.toUpperCase()
 const words = (s) => s.split(/\s+/).filter(Boolean).length
@@ -145,6 +145,7 @@ function layoutKind(ln, lay) {
 //   fountain: honour Fountain syntax (forced elements, title page keys, boneyard)
 //   titleBlock: look for a title / "by" / author block at the top
 //   keepKinds: lines that already have a type other than 'action' keep it
+//   numbers: the file never has page numbers in it, so a line that is only a number is writing
 export function parseScript(input, opts = {}) {
   let raw
   if (typeof input === 'string') {
@@ -169,6 +170,10 @@ export function parseScript(input, opts = {}) {
     if (!text) { blank = true; continue }
     if (!r.kind || r.kind === 'action') {
       if (NOISE_RES.some((re) => re.test(text))) continue
+      // a page number, unless it comes straight after a name or parenthetical: then it is what the character says
+      const above = blank ? null : L.at(-1)
+      const spoken = above && (['character', 'paren'].includes(above.kind0) || charLike(above.text) || /^\(.*\)$/.test(above.text))
+      if (!opts.numbers && !spoken && PAGE_NO.test(text)) continue
     }
     L.push({ text, indent: exp.length - exp.trimStart().length, blank, kind0: r.kind })
     blank = false
@@ -289,29 +294,45 @@ const decode = (s) => s
 
 const FDX_KINDS = { 'scene heading': 'scene', action: 'action', general: 'general', 'cast list': 'castlist', 'new act': 'newact', 'end of act': 'endact', character: 'character', parenthetical: 'paren', dialogue: 'dialogue', transition: 'transition', shot: 'shot' }
 
+// parts of the file whose paragraphs aren't lines of the script
+const FDX_ASIDE = ['SceneProperties', 'Summary', 'ScriptNote', 'ScriptNotes', 'HeaderAndFooter']
+// Final Draft puts paragraphs inside paragraphs (scene summaries, dual dialogue, notes), so the tags are followed one
+// by one. Returns the script's own paragraphs and the title page's, each in reading order.
 function fdxParagraphs(xml) {
-  const out = []
-  for (const m of xml.matchAll(/<Paragraph\b([^>]*?)(?:\/>|>([\s\S]*?)<\/Paragraph>)/g)) {
-    const type = /Type="([^"]*)"/.exec(m[1])?.[1] || 'Action'
-    let text = ''
-    for (const tm of (m[2] || '').matchAll(/<Text\b[^>]*?(?:\/>|>([\s\S]*?)<\/Text>)/g)) text += decode((tm[1] || '').replace(/<[^>]+>/g, ''))
-    out.push({ type, text: text.replace(/\s+/g, ' ').trim() })
+  const body = [], title = [], path = [], open = [] // path: the tags around this point; open: the paragraphs among them
+  const anywhere = !/<Content\b/.test(xml)
+  const add = (s) => { if (open.length && path.lastIndexOf('Text') > path.lastIndexOf('Paragraph')) open.at(-1).text += s }
+  for (const [, cdata, close, name, attrs, words] of xml.matchAll(/<!--[\s\S]*?-->|<!\[CDATA\[([\s\S]*?)\]\]>|<(\/?)([\w:.-]+)((?:[^<>"']|"[^"]*"|'[^']*')*)>|([^<]+)/g)) {
+    if (cdata !== undefined) add(cdata)
+    else if (words !== undefined) add(decode(words))
+    else if (!name) continue // a comment
+    else if (close) {
+      const at = path.lastIndexOf(name)
+      if (at < 0) continue
+      path.length = at
+      if (name === 'Paragraph') open.pop()
+    } else if (!attrs.endsWith('/')) {
+      if (name === 'Paragraph') {
+        const p = { type: /\bType="([^"]*)"/.exec(attrs)?.[1] || 'Action', text: '' }
+        open.push(p)
+        if ((anywhere || path.includes('Content')) && !path.some((n) => FDX_ASIDE.includes(n))) (path.includes('TitlePage') ? title : body).push(p)
+      }
+      path.push(name)
+    }
   }
-  return out
+  const tidy = (list) => list.map((p) => ({ ...p, text: p.text.replace(/\s+/g, ' ').trim() })).filter((p) => p.text)
+  return { body: tidy(body), title: tidy(title) }
 }
 
 export function parseFdx(xml) {
+  const { body, title } = fdxParagraphs(xml)
   let titlePage = {}
-  const tpm = /<TitlePage\b[\s\S]*?<\/TitlePage>/.exec(xml)
-  if (tpm) {
-    const lines = fdxParagraphs(tpm[0]).map((p) => p.text).filter(Boolean)
-    const tb = plainTitleBlock([...lines.map((text) => ({ text })), { text: 'INT. END - DAY' }])
-    titlePage = Object.keys(tb.tp).length ? tb.tp : (lines.length ? { title: lines[0] } : {})
+  if (title.length) {
+    const tb = plainTitleBlock([...title, { text: 'INT. END - DAY' }])
+    titlePage = Object.keys(tb.tp).length ? tb.tp : { title: title[0].text }
   }
-  const body = tpm ? xml.replace(tpm[0], '') : xml
   const lines = []
-  for (const p of fdxParagraphs(body)) {
-    if (!p.text) continue
+  for (const p of body) {
     const kind = FDX_KINDS[p.type.toLowerCase()] || 'action'
     lines.push({ kind, text: kind === 'paren' ? unparen(p.text) : kind === 'scene' ? cleanScene(p.text) : p.text })
   }

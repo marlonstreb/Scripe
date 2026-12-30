@@ -13,6 +13,7 @@ import '@fontsource/inter/700-italic.css'
 import './zoom.js'
 import { uiScale, applyScale } from './uiscale.js'
 import { withContd } from '../shared/contd.js'
+import { lineDiff } from '../shared/linediff.js'
 import { find as findBox } from './boxcursors.js'
 import { findButton } from './findreplace.js'
 import './style.css'
@@ -568,6 +569,14 @@ async function renderProject(id, tab) {
     name: id,
     token: session.token,
     onAuthenticationFailed: () => status.textContent = 'No access',
+    // the server turned down a reviewer's change (server/reviewers.js), so this copy no longer matches the project
+    onStateless: ({ payload }) => {
+      if (payload !== 'refused') return
+      let last = 0
+      try { last = Number(sessionStorage.getItem('scripe_refused')) || 0; sessionStorage.setItem('scripe_refused', Date.now()) } catch {}
+      alert('Reviewers can only suggest changes. The last change was not saved.')
+      if (Date.now() - last > 60000) location.reload() // never over and over
+    },
   })
   const ydoc = provider.document
   window.dispatchEvent(new CustomEvent('scripe-project', { detail: { ydoc, me, role, id, provider } }))
@@ -1280,32 +1289,35 @@ async function renderProject(id, tab) {
       if (tp?.[key] && (overwrite || !String(cur[key] || '').trim())) titlePage.setValue(key, tp[key])
     }
   }
-  function formatRange(lines, src, first, last) {
-    const { state, view } = editor
-    let start = 0
-    for (let i = 0; i < first; i++) start += state.doc.child(i).nodeSize
-    let end = start, tr = state.tr
-    const same = lines.length === src.length && src.every((o, i) => o.text === lines[i].text)
-    for (let i = first; i <= last; i++) {
-      if (same && state.doc.child(i).attrs.kind !== lines[i - first].kind) tr.setNodeMarkup(end, undefined, { kind: lines[i - first].kind })
-      end += state.doc.child(i).nodeSize
+  const lineNodes = (lines) => { const { schema } = editor.state; return lines.map((l) => schema.nodes.scriptLine.create({ kind: l.kind }, l.text ? schema.text(l.text) : null)) }
+  // Turns `count` lines of the script, from `first` on, into `lines`. Only the ones that differ are touched, each stretch
+  // as an edit of its own, so comments, shots and other people's cursors on the rest stay where they are.
+  function applyLines(lines, first, count) {
+    const { view } = editor, key = (l) => `${l.kind}\n${l.text}`
+    const old = Array.from({ length: count }, (_, i) => { const n = view.state.doc.child(first + i); return { kind: n.attrs.kind, text: n.textContent } })
+    let changes = lineDiff(old.map(key), lines.map(key))
+    if (changes.length > 150) changes = [{ a: 0, aEnd: count, b: 0, bEnd: lines.length }] // that many would take too long
+    for (const c of changes.reverse()) { // last first, so the places of the earlier ones hold
+      const { doc, tr } = view.state
+      const was = old.slice(c.a, c.aEnd), now = lines.slice(c.b, c.bEnd)
+      const retype = was.length === now.length && was.every((l, i) => l.text === now[i].text)
+      let start = 0
+      for (let i = 0; i < first + c.a; i++) start += doc.child(i).nodeSize
+      let end = start
+      was.forEach((l, i) => {
+        if (retype && l.kind !== now[i].kind) tr.setNodeMarkup(end, undefined, { kind: now[i].kind })
+        end += doc.child(first + c.a + i).nodeSize
+      })
+      if (!retype) tr.replaceWith(start, end, lineNodes(now))
+      view.dispatch(tr.setMeta('direct', true))
     }
-    if (!same) tr.replaceWith(start, end, lines.map((l) => state.schema.nodes.scriptLine.create({ kind: l.kind }, l.text ? state.schema.text(l.text) : null)))
-    view.dispatch(tr)
   }
 
-  function replaceScript(lines, mode, src) {
+  function replaceScript(lines, mode) {
     const { state, view } = editor
     if (!lines.length) return
-    let tr = state.tr
-    // same text, only the line types changed: edit the types in place so comments and other people's cursors stay put
-    if (mode === 'replace' && src && src.length === lines.length && src.every((o, i) => o.text === lines[i].text && o.text === o.text.trim()) && state.doc.childCount === lines.length) {
-      state.doc.forEach((n, pos, i) => { if (n.attrs.kind !== lines[i].kind) tr.setNodeMarkup(pos, undefined, { kind: lines[i].kind }) })
-      view.dispatch(tr)
-      return
-    }
-    const type = state.schema.nodes.scriptLine
-    const nodes = lines.map((l) => type.create({ kind: l.kind }, l.text ? state.schema.text(l.text) : null))
+    let tr = state.tr.setMeta('direct', true)
+    const nodes = lineNodes(lines)
     if (mode === 'replace') tr = tr.replaceWith(0, state.doc.content.size, nodes)
     else {
       const last = state.doc.lastChild, end = state.doc.content.size
@@ -1338,14 +1350,21 @@ async function renderProject(id, tab) {
       go.disabled = true
       msg.textContent = 'Working…'
       try {
-        const all = scriptLines(editor)
-        const { from, to, empty } = editor.state.selection
-        const doc = editor.state.doc
-        const first = empty ? 0 : doc.resolve(from).index(0)
-        const last = empty ? all.length - 1 : doc.resolve(Math.max(from, to - 1)).index(0)
-        const src = all.slice(first, last + 1)
-        if (!src.some((l) => l.text.trim())) throw new Error('The script is empty. Paste your script into the editor first.')
+        const target = () => {
+          const { doc, selection: { from, to, empty } } = editor.state
+          const first = empty ? 0 : doc.resolve(from).index(0)
+          const last = empty ? doc.childCount - 1 : doc.resolve(Math.max(from, to - 1)).index(0)
+          const src = scriptLines(editor).slice(first, last + 1)
+          if (!src.some((l) => l.text.trim())) throw new Error('The script is empty. Paste your script into the editor first.')
+          // formatting works on plain text, which would settle suggestions without anyone deciding
+          if (listSuggestions(doc).some((s) => [...s.ins, ...s.del].some(([a]) => { const i = doc.resolve(a).index(0); return i >= first && i <= last }))) {
+            throw new Error('There are suggestions waiting in these lines. Accept or reject them first, then format.')
+          }
+          return { first, src, empty }
+        }
+        target() // refuse before saving a backup
         await backup('Before auto-format', 'backup')
+        const { first, src, empty } = target() // again: someone may have typed meanwhile
         const tpEmpty = !Object.values(titlePage.values()).some((v) => String(v).trim())
         const res = parseScript(src, { keepKinds: !again.checked, titleBlock: tpEmpty && empty })
         if (!res.lines.length) throw new Error('Nothing to format.')
@@ -1353,8 +1372,7 @@ async function renderProject(id, tab) {
         // its own undo step, never merged with typing just before or after
         const history = yUndoPluginKey.getState(editor.state)?.undoManager
         history?.stopCapturing()
-        if (empty) replaceScript(res.lines, 'replace', src)
-        else formatRange(res.lines, src, first, last)
+        applyLines(res.lines, first, src.length)
         history?.stopCapturing()
         msg.textContent = 'Done. ' + describe(res.lines)
         go.textContent = 'Format again'
@@ -1382,7 +1400,7 @@ async function renderProject(id, tab) {
       else if (ext === 'pdf' || file.type === 'application/pdf') {
         const text = await pdfToText(file, (p, n) => { body.textContent = `Reading page ${p} of ${n}…` })
         res = parseScript(text, { titleBlock: true })
-      } else res = parseScript(await file.text(), { fountain: true, titleBlock: true })
+      } else res = parseScript(await file.text(), { fountain: true, titleBlock: true, numbers: ['fountain', 'spmd'].includes(ext) })
       if (!res.lines.length) return fail('No script text was found in that file.')
       const existing = scriptLines(editor)
       const hasScript = existing.some((l) => l.text.trim())

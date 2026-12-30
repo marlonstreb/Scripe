@@ -49,7 +49,8 @@ function ranked(map, prefix, min = MIN_USES) {
   return [...map].filter(([k, c]) => c >= min && k.startsWith(prefix) && k !== prefix).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([k]) => k)
 }
 
-// Returns { typed, options:[full replacement text], from } for the line the caret is at the end of, or null.
+// Returns { typed, options:[full replacement text], exact, pos } for the line the caret is at the end of, or null.
+// exact: what is typed is already a known entry, so Enter keeps it unless an option has been picked with the arrows.
 function suggest(state, index) {   // index(skipLineIndex) builds the word lists
   const sel = state.selection
   if (!sel.empty) return null
@@ -61,6 +62,7 @@ function suggest(state, index) {   // index(skipLineIndex) builds the word lists
   const kind = node.attrs.kind
   if (!typed.trim()) return null
   const idx = index($p.index(0))
+  const exact = !!{ character: idx.names, transition: idx.trans, scene: idx.heads }[kind]?.has(typed.trimStart().replace(/\s+/g, ' '))
   let options = []
   if (kind === 'action') {
     if (/^(INT|EXT)\.?$/.test(typed)) options = DEF_HEADS
@@ -88,18 +90,22 @@ function suggest(state, index) {   // index(skipLineIndex) builds the word lists
     options = [...new Set(options)]
   }
   options = options.filter((o) => o.toUpperCase().startsWith(typed.toUpperCase()) && o.length > typed.length).slice(0, 5)
-  return options.length ? { typed: raw, options, pos: $p.pos } : null
+  return options.length ? { typed: raw, options, exact, pos: $p.pos } : null
 }
+// the option Enter would take, or -1 for none. An arrow key's choice only counts for the text it was made on.
+const chosen = (st, cur) => (st.typed === cur.typed ? st.active : cur.exact ? -1 : 0)
 
 // Puts the chosen option on the line. FADE IN: typed on an action line also makes it a transition.
 function accept(view, cur, pick) {
   const { $from } = view.state.selection
+  const rest = pick.slice(cur.typed.length), from = $from.pos
   if (pick === 'FADE IN:' && $from.parent.attrs.kind === 'action') {
-    const tr = view.state.tr.insertText(pick, $from.start(), $from.end())
+    const suggested = view.someProp('handleTextInput', (f) => f(view, from, from, rest)) // true when Suggesting mode took it
+    const tr = view.state.tr
+    if (!suggested) tr.insertText(pick, $from.start(), $from.end())
     view.dispatch(tr.setNodeMarkup($from.before(), undefined, { kind: 'transition' }))
     return
   }
-  const rest = pick.slice(cur.typed.length), from = $from.pos
   if (!view.someProp('handleTextInput', (f) => f(view, from, from, rest))) view.dispatch(view.state.tr.insertText(rest, from))
 }
 
@@ -109,7 +115,7 @@ export const Autofill = Extension.create({
   addProseMirrorPlugins() {
     return [new Plugin({
       key,
-      state: { init: () => ({ active: 0, dismissed: '' }), apply: (tr, v) => tr.getMeta(key) || v },
+      state: { init: () => ({ dismissed: '' }), apply: (tr, v) => tr.getMeta(key) || v }, // { typed, active, dismissed }
       props: {
         decorations(state) {
           const lines = [], spots = []
@@ -123,22 +129,23 @@ export const Autofill = Extension.create({
           if (e.key === 'Enter' && e.shiftKey) {
             // ignore the suggestion and do what Enter would have done
             view.__autofill = null
-            view.dispatch(view.state.tr.setMeta(key, { active: 0, dismissed: cur.typed }))
+            view.dispatch(view.state.tr.setMeta(key, { dismissed: cur.typed }))
             view.someProp('handleKeyDown', (f) => f(view, new KeyboardEvent('keydown', { key: 'Enter', code: 'Enter' })))
             return true
           }
           if (e.key === 'Enter') {
-            const pick = cur.options[st.active] || cur.options[0]
-            accept(view, cur, pick)
+            const at = chosen(st, cur)
+            if (at < 0) return false // JOHN stays JOHN, even with a JOHNSON in the script
+            accept(view, cur, cur.options[at] || cur.options[0])
             return true
           }
           if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
-            const n = cur.options.length
-            view.dispatch(view.state.tr.setMeta(key, { ...st, active: (st.active + (e.key === 'ArrowDown' ? 1 : n - 1)) % n }))
+            const n = cur.options.length, at = chosen(st, cur)
+            view.dispatch(view.state.tr.setMeta(key, { ...st, typed: cur.typed, active: e.key === 'ArrowDown' ? (at + 1) % n : at > 0 ? at - 1 : n - 1 }))
             return true
           }
           if (e.key === 'Escape') {
-            view.dispatch(view.state.tr.setMeta(key, { active: 0, dismissed: cur.typed }))
+            view.dispatch(view.state.tr.setMeta(key, { dismissed: cur.typed }))
             return true
           }
           return false
@@ -164,7 +171,7 @@ export const Autofill = Extension.create({
           const c = view.coordsAtPos(s.pos)
           box.replaceChildren(...s.options.map((o, i) => {
             const d = document.createElement('div')
-            d.className = 'af-item' + (i === st.active % s.options.length ? ' on' : '')
+            d.className = 'af-item' + (i === chosen(st, s) ? ' on' : '')
             d.textContent = o
             d.onmousedown = (ev) => { ev.preventDefault(); accept(view, s, o); view.focus() }
             return d

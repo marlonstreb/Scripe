@@ -9,7 +9,7 @@ import Document from '@tiptap/extension-document'
 import Text from '@tiptap/extension-text'
 import Collaboration from '@tiptap/extension-collaboration'
 import { spellButton } from './spellcheck.js'
-import { h } from './util.js'
+import { h, SETUP } from './util.js'
 import { SuggestIns, SuggestDel, SuggestMode, listSuggestions, resolveSuggestions } from './suggest.js'
 import { CommentHighlights, mountComments, makeCommentBar } from './comments.js'
 
@@ -39,13 +39,13 @@ export function mountScratchpad(root, ydoc, editable, { sidebar, provider, proje
   root.append(main, bottom)
 
   let editing = null, nameInput = null        // the pad whose name is being typed
-  function add(named) {
+  function add(named, origin) {
     const list = getList()
     if (list.length >= MAX || !editable) return
     let n = 1
     while (list.some((p) => p.name === 'Scratchpad ' + n)) n++
     const id = crypto.randomUUID()
-    ydoc.transact(() => { texts.set(id, new Y.Text()); setList([...list, { id, name: 'Scratchpad ' + n, created: Date.now() }]) })
+    ydoc.transact(() => { texts.set(id, new Y.Text()); setList([...list, { id, name: 'Scratchpad ' + n, created: Date.now() }]) }, origin)
     active = id
     paint()
     if (named === false) panes.get(id)?.editor.commands.focus(); else rename(id)
@@ -54,6 +54,8 @@ export function mountScratchpad(root, ydoc, editable, { sidebar, provider, proje
     const only = getList().length <= 1
     const list = getList().filter((p) => p.id !== id)
     const frag = ydoc.getXmlFragment(field(id))
+    const written = frag.toArray().some((line) => line.toString().replace(/<[^>]*>/g, '').trim())
+    if (written && !confirm(`Delete \u201c${getList().find((p) => p.id === id)?.name}\u201d and everything written in it?`)) return
     drop(id)
     ydoc.transact(() => { texts.delete(id); frag.delete(0, frag.length); setList(list) })
     if (only) return add(false)             // there is always one to write on: a fresh blank page
@@ -98,7 +100,7 @@ export function mountScratchpad(root, ydoc, editable, { sidebar, provider, proje
         return p
       }))
       texts.set(id, new Y.Text())
-    })
+    }, SETUP)
   }
 
   function build(id) {
@@ -132,7 +134,7 @@ export function mountScratchpad(root, ydoc, editable, { sidebar, provider, proje
     editor.on('update', ({ transaction }) => {
       if (!editable || !transaction.docChanged || transaction.getMeta('y-sync$')) return
       const now = Date.now(), p = getList().find((x) => x.id === id)
-      if (p && new Date(p.edited || p.created || 0).toDateString() !== new Date(now).toDateString()) setList(getList().map((x) => (x.id === id ? { ...x, edited: now } : x)))
+      if (p && new Date(p.edited || p.created || 0).toDateString() !== new Date(now).toDateString()) ydoc.transact(() => setList(getList().map((x) => (x.id === id ? { ...x, edited: now } : x))), SETUP)
     })
     api = mountComments({
       editor, scrollEl: scroll, paperCol: col, scriptPage: page, store, projectId, me, role, editable, pad: id, onComments: bar.paint,
@@ -165,7 +167,7 @@ export function mountScratchpad(root, ydoc, editable, { sidebar, provider, proje
   function paint() {
     if (!provider.isSynced) return               // wait for the shared data before creating or converting anything
     const list = getList()
-    if (!list.length && editable && !meta.get('seeded')) { meta.set('seeded', true); return add(false) }  // first visit: start with one page
+    if (!list.length && editable && !meta.get('seeded')) { ydoc.transact(() => meta.set('seeded', true), SETUP); return add(false, SETUP) }  // first visit: start with one page
     if (!list.some((p) => p.id === active)) active = list[0]?.id || null
     if (editing && !list.some((p) => p.id === editing)) editing = nameInput = null
     const typing = !!nameInput && document.activeElement === nameInput

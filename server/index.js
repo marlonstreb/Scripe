@@ -40,15 +40,21 @@ const wss = new WebSocketServer({ noServer: true, maxPayload: 32 * 1024 * 1024 }
 const upgrade = (req, socket, head) => {
   if (!req.url.startsWith('/collab')) return socket.destroy()
   wss.handleUpgrade(req, socket, head, (ws) => {
-    const headers = new Headers()
-    for (const [k, v] of Object.entries(req.headers)) if (typeof v === 'string') headers.set(k, v)
-    headers.set('x-scripe-via', viaOf(req)) // always overwrites whatever the client sent
-    const webRequest = new Request(`http://${req.headers.host || 'localhost'}${req.url}`, { headers })
-    const conn = hocuspocus.handleConnection(ws, webRequest)
-    ws.on('message', (data) => conn.handleMessage(new Uint8Array(data)))
-    ws.on('close', (code, reason) => conn.handleClose({ code, reason: reason?.toString() }))
-    ws.on('pong', () => conn.touch())
     ws.on('error', (e) => console.error('ws error', e.message))
+    // nothing outside this callback would catch an error, and it would stop the whole server
+    try {
+      const headers = new Headers()
+      for (const [k, v] of Object.entries(req.headers)) if (typeof v === 'string') headers.set(k, v)
+      headers.set('x-scripe-via', viaOf(req)) // always overwrites whatever the client sent
+      const webRequest = new Request(`http://localhost${req.url}`, { headers }) // never the caller's Host, which can be anything
+      const conn = hocuspocus.handleConnection(ws, webRequest)
+      ws.on('message', (data) => conn.handleMessage(new Uint8Array(data)))
+      ws.on('close', (code, reason) => conn.handleClose({ code, reason: reason?.toString() }))
+      ws.on('pong', () => conn.touch())
+    } catch (e) {
+      console.error('Live connection refused:', e.message)
+      ws.terminate()
+    }
   })
 }
 function createServer() {
