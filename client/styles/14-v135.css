@@ -1,0 +1,16 @@
+.sb-stack { position: relative; }
+.shots-panel .sb-scene:not(.loose):not(.collapsed) { padding-bottom: 10px; }
+.shots-panel .sb-scene:not(.loose):not(.collapsed) > .sc-head { margin-bottom: 8px; }
+.sc-chev svg { display: block; }
+.sc-chev[aria-expanded="true"] svg { transform: rotate(90deg); }
+.sb-act[hidden] { display: none !important; }
+/* added by the script itself when a character carries on after action */
+.sl.contd::after { content: " (CONT'D)"; }
+.rgear { overflow: hidden; }
+.rgear svg, .dash .topbar .gear svg { position: absolute; inset: 0; margin: auto; }
+.dash .topbar .gear { position: relative; }
+/* three tool buttons must still leave room to type the shot name */
+.shots-panel .sb-card .sb-top { gap: 3px; }
+.shots-panel .sb-card .sb-top .sb-act { flex: none; width: 1.5rem; min-width: 0; padding: 0; display: inline-flex; align-items: center; justify-content: center; }
+.shots-panel .sb-card .sb-top .sb-head { flex: 1 1 0; min-width: 3rem; }
+.shots-panel .sb-card .sb-top .sb-del { flex: none; }

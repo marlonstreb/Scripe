@@ -1,0 +1,134 @@
+/* ---- pass 9: tab rail visible again; side panels live inside the layout instead of floating over it ---- */
+.proj-root { left: 0 !important; padding: 0 0 0 var(--rail) !important; box-sizing: border-box; }
+.proj-root > .tabs { position: absolute; left: 0; top: 0; bottom: 0; width: var(--rail); z-index: 40; }
+.proj-root > .revbar { left: var(--rail); top: var(--topbar-h, 3.0625rem); z-index: 38; }
+.panels > :first-child > .catbar { position: absolute; top: 0; bottom: 0; right: 0; }
+.panels > :first-child > .catbtn { position: absolute; right: 1.5rem; bottom: 5.5rem; }
+
+/* ---- pass 10: Revisions column lives inside the panel area, so it needs no measured offsets ---- */
+.panels > .revbar { position: absolute; left: 0; top: 0; bottom: 0; height: auto; width: 11.875rem; z-index: 38; display: none; overflow: auto; }
+.panels > .revbar.show { display: block; }
+
+/* ---- pass 11: header bars of every tab are plain in-flow bars (no sticky/fixed offsets) ---- */
+.panels .script-toolbar { position: static !important; top: auto !important; left: auto; right: auto; flex: none; }
+.panels > :not(:first-child) > .script-toolbar { flex-wrap: wrap; }
+
+/* watermark + splash use the script's monospaced font */
+.watermark, .watermark span { font-family: 'Courier Prime', 'Courier New', monospace; font-weight: 700; }
+.wm-splash { font-family: 'Courier Prime', 'Courier New', monospace; font-weight: 400; }
+
+
+/* ---- pass 12: streak, word count, graph sidebar, characters tab ---- */
+.streak { margin: 0 0 0.875rem; font-size: calc(0.9375rem * 1.3); color: var(--muted); }
+.streak strong { color: var(--accent); }
+.new-proj input { font-family: 'Courier Prime', 'Courier New', monospace; }
+.panels > :first-child { position: relative; }
+.wordcount { position: absolute; left: 12.75rem; bottom: 0.5rem; z-index: 30; font: 0.75rem Inter, system-ui, sans-serif; color: #8e8e95; pointer-events: none; user-select: none; }
+.graphbtn { position: absolute; right: 1.5rem; bottom: 9.5rem; width: 3.25rem; height: 3.25rem; border-radius: 50%; padding: 0; display: grid; place-items: center; background: var(--btn); color: var(--ink); box-shadow: 0 0.25rem 0.875rem rgba(0,0,0,.4); z-index: 36; }
+.graphbtn.on, .graphbtn:hover { border-color: #fff; }
+.gbar { position: absolute; top: 0; bottom: 0; right: 0; width: 22.5rem; z-index: 35; background: var(--panel); border-left: 1px solid var(--line); overflow: auto; padding: 0.75rem 1rem 9.375rem; }
+.g-title { margin: 1.125rem 0 0.375rem; color: var(--muted); }
+.g-sub { color: var(--muted); margin-bottom: 0.375rem; }
+.g-segs { display: flex; gap: 0.25rem; margin-bottom: 0.5rem; } .g-seg { flex: 1; padding: 0.3125rem 0.375rem; } .g-seg.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+.g-chart { display: flex; gap: 0.75rem; align-items: center; } .g-pie svg { display: block; }
+.g-legend { flex: 1; min-width: 0; } .g-row { display: flex; align-items: center; gap: 0.375rem; padding: 2px 0; }
+.g-dot { width: 0.625rem; height: 0.625rem; border-radius: 2px; flex: none; } .g-name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .g-val { color: var(--muted); }
+.g-empty { color: var(--muted); padding: 0.5rem 0; }
+.g-result { display: flex; gap: 0.75rem; align-items: center; margin-top: 0.75rem; }
+.g-verdict { font-size: 3.5rem; line-height: 1; font-weight: 700; width: 4rem; text-align: center; flex: none; } .g-verdict.pass { color: #35c26b; } .g-verdict.fail { color: #e5484d; }
+.g-crit { margin-bottom: 3px; } .g-crit.ok { color: #35c26b; } .g-crit.no { color: #e5484d; }
+.g-hint { color: var(--muted); margin-top: 0.375rem; }
+.cc-panel { padding: 0 !important; }
+.cc-status { font-size: 0.75rem; color: var(--muted); }
+.cc-list { display: flex; flex-wrap: wrap; gap: 1.5rem; padding: 0.5rem 1rem 3.75rem; align-items: stretch; } .cc-empty { color: var(--muted); padding: 1.5rem; }
+.cc-card { position: relative; flex: none; width: 50rem; height: 70rem; background: #fff; color: #222; font: 0.8125rem Inter, system-ui, sans-serif; box-shadow: 0 2px 0.875rem rgba(0,0,0,.35); }
+.cc-arrows { position: absolute; inset: 0; pointer-events: none; z-index: 0; } .cc-arrows svg { display: block; width: 50rem; height: 55rem; } /* rem, so the arrows scale with the card */
+.cc-h { color: var(--accent); font: italic 700 1.0625rem/1.05 Inter, system-ui, sans-serif; text-transform: uppercase; letter-spacing: .02em; }
+.cc-title { font-size: 1.875rem; }
+.cc-help { font-size: 0.6875rem; color: #8b8b92; margin: 3px 0 0.375rem; line-height: 1.35; }
+.cc-who { display: flex; align-items: center; gap: 0.5rem; } .cc-label { font-size: 0.625rem; letter-spacing: .06em; color: #9a9aa1; font-weight: 600; }
+.cc-name { width: 11.875rem; border: none; border-bottom: 1.5px solid #222; background: transparent; font: 0.9375rem 'Courier Prime', monospace; color: #222; outline: none; padding: 2px 2px; }
+.cc-gender { background: #fff; color: #222; border: 1px solid #cfcfd4; font-size: 0.75rem; padding: 3px; }
+.cc-box { position: absolute; z-index: 1; border: 1.5px solid #cfcfd4; background: #fff; padding: 0.75rem 0.875rem; display: flex; flex-direction: column; box-sizing: border-box; }
+.cc-neg { left: 1.5rem; top: 5.25rem; width: 21rem; height: 11.875rem; } .cc-core { left: 27.5rem; top: 5.25rem; width: 21rem; height: 11.875rem; border: 0.25rem solid var(--accent); background: #efeff1; padding: 0.5625rem 0.75rem; }
+.cc-in { flex: 1; width: 100%; border: none; background: transparent; resize: none; outline: none; font: 0.8125rem Inter, system-ui, sans-serif; color: #222; padding: 2px 0; min-height: 0; box-sizing: border-box; }
+.cc-quote { display: flex; align-items: flex-start; justify-content: center; gap: 0.25rem; margin-top: 2px; }
+.cc-q { font: 700 3.375rem/.8 Inter, system-ui, sans-serif; color: #c4c4ca; } .cc-q-close { align-self: flex-end; margin-bottom: -0.875rem; }
+.cc-prompt { font-style: italic; font-size: 0.875rem; text-align: center; max-width: 14.375rem; margin-top: 0.375rem; }
+.cc-core-in { flex: none; height: 2.875rem; border-bottom: 1px solid #c4c4ca; text-align: center; margin-top: 0.25rem; } .cc-note { font-size: 0.625rem; color: #8b8b92; text-align: center; margin-top: auto; }
+.cc-sub { position: absolute; left: 1.5rem; z-index: 1; font: italic 700 0.75rem Inter, system-ui, sans-serif; color: #9a9aa1; letter-spacing: .05em; }
+.cc-sub-up { top: 26.125rem; } .cc-sub-down { top: 28.875rem; }
+.cc-stated { position: absolute; left: 26.875rem; top: 30.25rem; width: 21.875rem; height: 11.75rem; z-index: 1; }
+.cc-stated-body { position: relative; padding: 1rem 1.75rem; height: 100%; box-sizing: border-box; display: flex; flex-direction: column; }
+.cc-affects { left: 1.5rem; top: 33.625rem; width: 22.25rem; height: 6rem; align-items: center; justify-content: center; text-align: center; }
+.cc-affects .cc-h { font-size: 1.25rem; }
+.cc-bottom { position: relative; flex: 1 0 auto; display: grid; grid-template-columns: repeat(5, 1fr); gap: 0.75rem; z-index: 1; }
+.cc-col .cc-h { text-align: center; margin-bottom: 0.375rem; font-size: 0.9375rem; } .cc-tall { border: 1.5px solid #cfcfd4; padding: 0.5rem; background: #fff; }
+.cc-del { position: absolute; top: 0.25rem; right: 0.25rem; z-index: 5; font-size: 1.125rem; color: #999; background: transparent; border: none; padding: 0 0.375rem; }
+
+
+/* ---- pass 13: character card moved down to make room for the portrait photo; orange replaces blue ---- */
+.cc-title { position: absolute; left: 1.5rem; top: 1.375rem; z-index: 2; }
+.cc-photo { position: absolute; left: 37.25rem; top: 1.5rem; width: 11.25rem; height: 16.875rem; border: 1.5px solid #cfcfd4; background: #f4f4f6; overflow: hidden; cursor: pointer; z-index: 2; display: grid; place-items: center; text-align: center; color: #9a9aa1; font-size: 0.75rem; box-sizing: border-box; }
+.cc-photo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: none; }
+.cc-photo.has img { display: block; } .cc-photo.has > span { display: none; }
+.cc-photo-del { position: absolute; top: 2px; right: 2px; z-index: 3; width: 1.375rem; height: 1.375rem; padding: 0; line-height: 1; border-radius: 50%; background: rgba(0,0,0,.55); color: #fff; border: none; display: none; }
+.cc-photo.has:hover .cc-photo-del { display: block; }
+.cc-who { position: absolute; left: 27.5rem; right: 1.5rem; top: 19.25rem; height: 2rem; justify-content: flex-end; z-index: 2; }
+.cc-name { width: 8.25rem; }
+.cc-neg, .cc-core { top: 22rem; }
+.cc-sub-up { top: 42.875rem; } .cc-sub-down { top: 45.625rem; }
+.cc-stated { top: 47rem; }
+.cc-affects { top: 50.375rem; }
+.cc-col { display: flex; flex-direction: column; } .cc-col .cc-tall { flex: 1 0 auto; min-height: 6.6875rem; overflow: hidden; }
+
+.cc-crop-ov { position: fixed; inset: 0; z-index: 1000; background: rgba(0,0,0,.65); display: grid; place-items: center; }
+.cc-crop { background: var(--panel); color: var(--ink); border: 1px solid var(--line); border-radius: 0.5rem; padding: 1.125rem 1.375rem; width: 20rem; text-align: center; box-shadow: 0 0.625rem 2.5rem rgba(0,0,0,.5); }
+.cc-crop h3 { margin: 0 0 0.25rem; } .cc-crop p { margin: 0 0 0.75rem; font-size: 0.75rem; color: var(--muted); }
+.cc-crop-cv { display: block; margin: 0 auto; width: 15rem; height: 22.5rem; border: 2px solid var(--accent); cursor: grab; touch-action: none; background: #fff; } .cc-crop-cv:active { cursor: grabbing; }
+.cc-crop-row { display: flex; align-items: center; gap: 0.625rem; margin: 0.75rem 0; font-size: 0.75rem; } .cc-crop-zoom { flex: 1; }
+.cc-crop-btns { display: flex; gap: 0.5rem; justify-content: flex-end; }
+
+/* ---- pass 14: description box, wide name row, rule under both, card in the Screenplay page's off-white ---- */
+.cc-card { display: flex; flex-direction: column; box-sizing: border-box; height: auto; padding: 46.625rem 1.5rem 0.875rem; background: var(--paper); }
+.cc-box, .cc-tall, .cc-gender { background: var(--paper); }
+.cc-desc { left: 1.5rem; top: 6.5rem; width: 30.25rem; height: 11.875rem; }
+.cc-rule { position: absolute; left: 1.5rem; right: 1.5rem; top: 19.25rem; border-top: 1.5px solid #8d8b87; z-index: 1; }
+.cc-who { left: auto; right: 12.75rem; top: 16.625rem; height: 1.75rem; } /* against the photo's bottom left corner */
+.cc-name { flex: 1; width: auto; min-width: 0; }
+.cc-neg, .cc-core { top: 20.25rem; }
+.cc-sub-up { top: 33.125rem; } .cc-sub-down { top: 35.375rem; }
+.cc-stated { top: 34.125rem; }
+.cc-affects { top: 36.625rem; }
+
+/* ---------- accent shades (all derived from --accent) ---------- */
+:root { --accent-dark: color-mix(in srgb, var(--accent) 85%, #000); --accent-light: color-mix(in srgb, var(--accent) 65%, #fff); --accent-soft: color-mix(in srgb, var(--accent) 45%, #fff); }
+button:hover, .proj:hover { border-color: var(--accent-light); }
+button.primary:hover { background: var(--accent-dark); }
+:focus-visible { outline: 2px solid var(--accent-light); outline-offset: 2px; }
+input:focus, select:focus, textarea:focus { accent-color: var(--accent); }
+input[type=checkbox], input[type=radio], input[type=range] { accent-color: var(--accent); }
+.tray.drop { outline-color: var(--accent-light); }
+.splash { color: var(--accent-light); }
+.catline { background: var(--accent); } .catlabel { color: var(--accent); }
+.script-toolbar .kbtn.next { outline-color: var(--accent); }
+/* character sheet */
+.cc-sub, .cc-label, .cc-q { color: var(--accent); }
+.cc-box, .cc-tall, .cc-gender, .cc-photo { border-color: var(--accent-soft); }
+.cc-core { border-color: var(--accent); }
+.cc-rule { border-top-color: var(--accent); }
+.cc-name, .cc-core-in { border-bottom-color: var(--accent); }
+
+/* ---------- welcome banner ---------- */
+.wb { position: relative; max-width: 103.125rem; min-height: 25rem; margin: 4.625rem auto 1.75rem; background: #fff; border-radius: 1.875rem; display: flex; flex-direction: column; }
+.wb-avatar, .wb-avatar:hover { position: absolute; top: -3.125rem; left: 50%; transform: translateX(-50%); width: 11.25rem; height: 11.25rem; border-radius: 50%; padding: 0; overflow: hidden; border: 0.375rem solid #fff; background: var(--accent); color: var(--accent-ink); font-size: 4.5rem; display: grid; place-items: center; }
+.wb-avatar img { width: 100%; height: 100%; object-fit: cover; }
+.wb-main { flex: 1; display: flex; flex-direction: column; justify-content: center; align-items: center; padding: 9rem 1.25rem 1rem; text-align: center; }
+.wb h1 { margin: 0; color: var(--accent); font-size: clamp(1.75rem, 4vw, 3.5rem); line-height: 1.15; overflow-wrap: anywhere; }
+.wb-strip { display: grid; grid-template-columns: 1fr 1fr; min-height: 6.5625rem; font-size: clamp(0.9375rem, 1.8vw, 1.5rem); text-align: center; }
+.wb-strip > div { display: flex; align-items: center; justify-content: center; gap: 0.625rem; padding: 0.75rem; }
+.wb-strip > div:first-child { background: #e6e6e8; color: #5c5c62; border-radius: 0 0 0 1.875rem; }
+.wb-strip > div:last-child { background: var(--accent); color: var(--accent-ink); border-radius: 0 0 1.875rem 0; position: relative; }
+.dash .wb-strip .wb-q { width: 1.75rem; height: 1.75rem; flex: none; padding: 0; border-radius: 50%; border: 2px solid currentColor; background: transparent; color: inherit; font-size: 0.9375rem; }
+.wb-q span { position: absolute; right: 0.75rem; bottom: calc(100% + 0.5rem); width: min(16.25rem, 90%); background: var(--bg); color: var(--ink); padding: 0.625rem 0.75rem; border-radius: 0.5rem; font-size: 0.8125rem; line-height: 1.4; visibility: hidden; }
+.wb-q:hover span, .wb-q:focus span { visibility: visible; }

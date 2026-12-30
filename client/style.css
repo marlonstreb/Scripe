@@ -1,0 +1,17 @@
+/* Styles, split into parts. The order matters: later rules override earlier ones. */
+@import './styles/01-base.css';
+@import './styles/02-sticky-lanes-tray.css';
+@import './styles/03-scene-numbers-in.css';
+@import './styles/04-clear-all-buttons.css';
+@import './styles/05-pass-tab-rail.css';
+@import './styles/06-settings.css';
+@import './styles/07-scratchpad-colour-dropdowns.css';
+@import './styles/08-textures.css';
+@import './styles/09-sharp-buttons.css';
+@import './styles/10-v131.css';
+@import './styles/11-v132.css';
+@import './styles/12-v133.css';
+@import './styles/13-v134.css';
+@import './styles/14-v135.css';
+@import './styles/15-v137.css';
+@import './styles/16-v142.css';

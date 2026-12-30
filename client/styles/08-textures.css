@@ -1,0 +1,400 @@
+/* Logo spacing, dotted character background and paper textures */
+.proj-root > .tabs .tab-logo { position: relative; left: 0.3125rem; }
+.cc-panel { background-image: radial-gradient(#47474b calc(1px / var(--page-zoom, 1)), transparent calc(1px / var(--page-zoom, 1))); background-size: calc(1.375rem / var(--page-zoom, 1)) calc(1.375rem / var(--page-zoom, 1)); }
+
+/* character names: right aligned against the photo's top left corner */
+.cc-names { position: absolute; left: 15.625rem; right: 13.5rem; top: 1.375rem; z-index: 2; display: flex; flex-direction: column; align-items: flex-end; }
+.cc-names input { width: 100%; border: none; background: transparent; outline: none; padding: 0; text-align: right; color: #222; font-family: 'Courier Prime', monospace; }
+.cc-names input::placeholder { color: #8b8b92; }
+.cc-names .cc-name { flex: none; width: 100%; font-size: 1.875rem; border: none; }
+.cc-names .cc-last { font-size: 1.125rem; }
+.cc-names .cc-suffix { font-size: 0.8125rem; }
+/* places to type, and the photo spot, are a shade darker than the sheet (works with any sheet color) */
+.cc-card :is(.cc-desc, .cc-neg, .cc-core, .cc-tall, .cc-photo, .cc-stated .cc-in) { box-shadow: inset 0 0 0 62.4375rem rgba(0,0,0,.06); }
+
+/* overlays never catch clicks and are left off printouts */
+@media screen {
+  /* hard-light, so creases show on both light and dark paper */
+  .sticky::after, .cc-card::after { content: ''; position: absolute; inset: 0; pointer-events: none; mix-blend-mode: hard-light; opacity: .125; border-radius: inherit; }
+  .sticky.dk::after, .dk-chars .cc-card::after { filter: invert(1); }
+  .dk-chars .cc-card::after { opacity: .05; }
+  .cc-card::after { background: url(../textures/crumple.jpg) center / cover; z-index: 6; opacity: .0625; }
+  .dk-chars .cc-card::after { opacity: .025; }
+  .crumple .page:not(.scratch-page) { position: relative; }
+  /* one sticky texture, turned in the browser. For quarter turns the layer's width and height swap so it still covers the note */
+  .sticky { container-type: size; }
+  .sticky::after { background: url(../textures/sticky.jpg) center / 100% 100%; opacity: .273; }
+  .sticky[data-rot='180']::after { transform: rotate(180deg); }
+  .sticky:is([data-rot='90'], [data-rot='270'])::after { inset: auto; left: 50%; top: 50%; width: 100cqh; height: 100cqw; transform: translate(-50%, -50%) rotate(-90deg); }
+  .sticky[data-rot='270']::after { transform: translate(-50%, -50%) rotate(90deg); }
+}
+
+/* bottom lists: the example sits just after the starting bullet */
+.cc-list-box { position: relative; display: flex; flex-direction: column; flex: 1 0 auto; }
+.cc-example { position: absolute; left: 1.5rem; right: 0.375rem; top: 0.625rem; font: 0.8125rem Inter, system-ui, sans-serif; white-space: pre-line; opacity: .45; pointer-events: none; }
+.cc-example[hidden] { display: none; }
+
+
+/* panel edges: the header runs the full width; both sidebars start under its bottom line, each with a soft shadow */
+@media screen and (min-width: 761px) and (min-height: 501px), screen and (min-width: 761px) and (pointer: fine) {
+  .proj-root > .tabs .tab-logo { box-sizing: border-box; border-bottom: 1px solid var(--line); }
+  .proj-root::after { content: ''; position: absolute; left: calc(var(--rail) - 1px); top: var(--topbar-h, 3.0625rem); bottom: 0; width: 0.6875rem; border-left: 1px solid var(--line); background: linear-gradient(to right, rgba(0,0,0,.28), transparent); pointer-events: none; z-index: 41; }
+  .settings.rs.open { box-shadow: -0.25rem 0 0.625rem rgba(0,0,0,.28); }
+}
+
+/* the right sidebar starts under the header and toolbar, at the same height on every tab */
+@media screen and (min-width: 761px) and (min-height: 501px), screen and (min-width: 761px) and (pointer: fine) {
+  .proj-root .settings.rs { top: calc(var(--topbar-h, 3.0625rem) + var(--toolbar-h, 3.75rem)); }
+}
+
+/* divider before "Jump to top" */
+.script-tb .tb-sep { width: 1px; height: 1.875rem; background: var(--muted); opacity: .5; margin: 0 0.5rem; }
+
+/* printing the script: the pages and nothing else (no Revisions column, floating buttons, counters or pop-ups) */
+@media print {
+  body:has(.panels > .has-rev) > :not(#app) { display: none !important; }
+  .proj-root:has(> .panels > .has-rev) > :not(.panels),
+  .proj-root > .panels:has(> .has-rev) > :not(.has-rev),
+  .panels > .has-rev > :not(.script-main) { display: none !important; }
+  .proj-root > .panels > .has-rev > .script-main { margin: 0 !important; padding: 0 !important; }
+  .collaboration-carets__caret { border: none !important; } .collaboration-carets__label { display: none !important; }
+}
+
+/* settings sidebar: title, then the Paper category closed off by a heavier line */
+.set-title { padding: 1.75rem 1.875rem 0 3.75rem; font-size: 1.5rem; font-weight: 600; }
+.set-head { padding-top: 1.25rem; font-weight: 700; }
+.set-rule { margin: 1rem 1.875rem 0 3.75rem; border: none; border-top: 0.25rem solid var(--line); }
+
+/* printed sheets start at the paper's edge. These undo the on-screen rail padding (which pushed every page 0.625in
+   to the right), the no-scroll lock (which cut printing off after one sheet) and the on-screen page height */
+@media print {
+  html:has(.proj-root), html:has(.proj-root) body { overflow: visible !important; height: auto !important; }
+  .proj-root { padding: 0 !important; }
+  .panels > .has-rev .page:not(.titlepage) { min-height: 0 !important; }
+}
+
+/* home watermark: lifted 9% of the lettering's height (about .074em) so the tail of the p meets the bottom of the screen */
+.dash > .watermark { bottom: .074em; }
+
+/* projects page: sort drop-down at the far right of the create row */
+.dash .new-proj .sortbtn { margin-left: auto; white-space: nowrap; }
+.sort-menu { display: flex; font-size: 1rem; }
+.sort-own { border-right: 1px solid var(--line); margin-right: 0.25rem; padding-right: 0.25rem; }
+.sort-own label { display: flex; align-items: center; gap: 0.5rem; padding: 0.375rem 0.625rem; cursor: pointer; white-space: nowrap; }
+.sort-menu .menu-item { white-space: nowrap; }
+
+/* projects page: the scrolling area meets the header. As an outside margin, this 28px stayed put as a blank
+   dark strip that cut off the welcome card while scrolling; as padding it scrolls away with the content */
+.dash > .wrap:not(.tight) { margin-top: 0; margin-bottom: 0; padding-top: 1.75rem; }
+
+/* projects page: Shift + hover shows a delete button on unstarred cards */
+.pcard > .pcard-del { display: none; position: absolute; right: 20px; bottom: 20px; z-index: 3; width: 44px; height: 44px; padding: 0; place-items: center; border-radius: 8px; border: 1px solid #b9b9be; background: #d6d6da; color: #c0392b; }
+.dash.shift .pcard:not(.starred):hover > .pcard-del { display: grid; }
+.dash .del-toast { position: fixed; left: 1.5rem; bottom: 1.5rem; z-index: 100; display: flex; align-items: center; gap: 0.75rem; max-width: calc(100vw - 3rem); padding: 0.875rem 1.125rem; background: var(--panel); color: var(--ink); border: 1px solid var(--line); border-radius: 0.625rem; box-shadow: 0 0.375rem 1.5rem rgba(0,0,0,.4); animation: del-in .095s ease-out; }
+.del-toast span { overflow-wrap: anywhere; }
+@keyframes del-in { from { transform: translateX(calc(-100% - 24px)); } }
+@media (prefers-reduced-motion: reduce) { .dash .del-toast { animation: none; } }
+
+/* paper texture, switchable per tab */
+@media screen {
+  .proj-root:not(.crumple-chars) .cc-card::after { display: none; }
+  .crumple-scratch .page.scratch-page { position: relative; }
+  .crumple-scratch .page.scratch-page::after { content: ''; position: absolute; inset: 0; pointer-events: none; z-index: 4; background: url(../textures/crumple.jpg) top / 100% auto repeat-y; mix-blend-mode: hard-light; opacity: .125; }
+  .dk-scratch.crumple-scratch .page.scratch-page::after { filter: invert(1); opacity: .05; }
+}
+.proj-root:not(.show-info) :is(.wc-more, .timer-more) { display: none; }
+.proj-root:not(.show-info) .wc-pages { display: block; } /* pages go under words, without periods */
+.proj-root.hide-counters :is(.wc-words, .wc-pages) { display: none; } /* "Show counters" switched off */
+.proj-root.hide-counters:not(.show-info) .wordcount { display: none; }
+
+/* sticky notes: Courier throughout, and placeholder text that adapts to the note colour like the title page's */
+.sticky, .sticky *, .tile, .tile * { font-family: 'Courier Prime', 'Courier New', monospace !important; }
+.sticky ::placeholder { color: var(--ph); opacity: 1; }
+
+.board-empty { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: center; align-items: center; pointer-events: none; }
+.board-empty[hidden] { display: none; }
+.board-empty > * { pointer-events: auto; }
+
+/* projects page settings: as wide as the editor sidebars, under the header, with a light grey edge */
+.settings:not(.rs) { top: var(--dash-top, 4.125rem); width: 22.5rem; max-width: 100vw; padding-top: 0; border-left: 1px solid var(--line); }
+.settings:not(.rs).open { box-shadow: -0.25rem 0 0.625rem rgba(0,0,0,.28); }
+.settings .cw-box { padding: 0.875rem 1.875rem 0 3.75rem; }
+
+/* watermark down 3px; splash line down one letter height (.6em in Courier), not counting that 3px */
+.dash > .watermark { bottom: calc(.074em - 3px); }
+.wm-splash { bottom: calc(.25em - .6em + 3px); }
+
+/* cross-tab undo notice: same look and slide-in as the delete confirmation on the projects page */
+.undo-toast { position: fixed; left: 1.5rem; bottom: 1.5rem; z-index: 100; padding: 0.875rem 1.125rem; background: var(--panel); color: var(--ink); border: 1px solid var(--line); border-radius: 0.625rem; box-shadow: 0 0.375rem 1.5rem rgba(0,0,0,.4); animation: del-in .095s ease-out; }
+@media (prefers-reduced-motion: reduce) { .undo-toast { animation: none; } }
+
+/* graphs panel: section headers and the charts that run across the script */
+.g-rule { border: 0; border-top: 1px solid var(--line); margin: 1.375rem 0 0.75rem; }
+.g-head { margin: 0; }
+.g-cols { display: flex; gap: 1px; height: 4.375rem; }
+/* the hover rule repeats the background so the general button hover style cannot replace the bar */
+.g-cols .g-col, .g-cols .g-col:hover:not(:disabled) { flex: 1; min-width: 2px; max-width: 1.125rem; padding: 0; border: 0; border-radius: 0; cursor: pointer; background: linear-gradient(to top, var(--accent) var(--v), rgba(255,255,255,.05) var(--v)); }
+.g-cols .g-split, .g-cols .g-split:hover:not(:disabled) { background: linear-gradient(to top, var(--accent) var(--v), #6d6d78 var(--v)); }
+.g-cols .g-col:hover { filter: brightness(1.25); }
+.g-plot { display: flex; gap: 0.375rem; height: 6.875rem; margin-top: 0.375rem; }
+.g-axis { display: flex; flex-direction: column; justify-content: space-between; align-items: flex-end; line-height: 1; color: var(--muted); }
+.g-days { flex: 1; display: flex; gap: 3px; border-left: 1px solid var(--line); border-bottom: 1px solid var(--line); background: linear-gradient(var(--line), var(--line)) center / 100% 1px no-repeat; padding: 0 3px; }
+.g-days > div { flex: 1; max-width: 1.5rem; display: flex; flex-direction: column-reverse; }
+.g-added { background: var(--accent); } .g-rewritten { background: #e0a526; } .g-cut { background: #6d6d78; }
+.g-dates { display: flex; justify-content: space-between; color: var(--muted); margin: 3px 0 0.25rem 1.875rem; }
+.g-key { display: flex; gap: 0.75rem; margin-top: 0.25rem; } .g-key i { display: inline-block; width: 0.5rem; height: 0.5rem; margin-right: 0.25rem; }
+.g-track { display: flex; align-items: center; gap: 0.375rem; padding: 2px 0; }
+.g-track .g-name { flex: none; width: 4.375rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.g-track > div { flex: 1; display: flex; height: 0.625rem; background: rgba(255,255,255,.05); }
+.g-track i { flex: 1; } .g-track i.on { background: var(--accent); }
+.g-grid { width: 100%; border-collapse: collapse; text-align: center; }
+.g-grid th { color: var(--muted); max-width: 3.75rem; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.g-grid td { border: 1px solid var(--line); padding: 2px; color: var(--muted); } .g-grid td.on { background: var(--accent); color: #fff; }
+
+
+/* a scene jumped to from the graphs stops just short of the top edge */
+.page .sl-scene { scroll-margin-top: 16px; }
+
+/* ---------- graphs sidebar type scale: every text size and weight in the panel is set here ----------
+   1 panel title   18 / 700          the name of the sidebar
+   2 section       15 / 700          a group of charts, under a divider line
+   3 chart title   13 / 600          one per chart
+   4 body          12 / 400          legends, stats, keys, rows, buttons (600 for a stat's value)
+   5 note          11 / 400, muted   explanations, empty states, axis and table labels */
+.gbar { font-size: 0.75rem; font-weight: 400; line-height: 1.4; }
+.gbar .cbar-head strong { font-size: 1.125rem; font-weight: 700; }
+.gbar .g-head { font-size: 0.9375rem; font-weight: 700; }
+.gbar .g-title { font-size: 0.8125rem; font-weight: 600; color: var(--ink); }
+.gbar .g-seg, .gbar .g-test, .gbar .g-grid { font-size: 0.75rem; font-weight: 400; }
+.gbar .g-stat strong { font-weight: 600; }
+/* editor settings: the same margins, header, dividers and type levels as the graphs panel */
+.set-panel { padding: 12px 16px 6rem; font-size: 0.75rem; font-weight: 400; line-height: 1.4; } /* bottom: room to scroll past the last option */
+.set-panel .cbar-head { min-height: 2rem; }
+.set-panel .cbar-head strong { font-size: 1.125rem; font-weight: 700; }
+.set-panel .g-head { font-size: 0.9375rem; font-weight: 700; margin-bottom: 0.625rem; }
+.gbar :is(.g-sub, .g-empty, .g-hint, .g-axis, .g-dates, .g-grid th) { font-size: 0.6875rem; font-weight: 400; color: var(--muted); }
+
+/* ---------- desktop scaling: interface sizes are in rem, and 1rem follows the window width ----------
+   16px at 2560 wide (1440p at 100%). The floor keeps text readable on small laptops.
+   The script page, board and storyboard stay in px because their layout is calculated in px. */
+@media screen and (min-width: 761px) and (min-height: 501px), screen and (min-width: 761px) and (pointer: fine) {
+  html { font-size: clamp(12px, calc(var(--win-w, 100vw) * 0.00625), 32px); }
+}
+
+/* ---------- paper grain: fractal noise the browser calculates (feTurbulence), shown with the paper texture ---------- */
+@media screen {
+  .crumple .page:not(.scratch-page)::before, .crumple-scratch .page.scratch-page::before, .crumple-chars .cc-card::before {
+    content: ''; position: absolute; inset: 0; pointer-events: none; z-index: 4; border-radius: inherit; mix-blend-mode: hard-light; opacity: .1;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='g' color-interpolation-filters='sRGB'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3CfeComponentTransfer%3E%3CfeFuncA type='linear' slope='0' intercept='1'/%3E%3C/feComponentTransfer%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E"); }
+  .crumple .page:not(.scratch-page)::before { -webkit-mask-image: repeating-linear-gradient(to bottom, #000 0 11in, transparent 11in calc(11in + 28px)); mask-image: repeating-linear-gradient(to bottom, #000 0 11in, transparent 11in calc(11in + 28px)); }
+  .dk-script.crumple .page:not(.scratch-page)::before, .dk-scratch.crumple-scratch .page.scratch-page::before, .dk-chars.crumple-chars .cc-card::before { opacity: .05; }
+}
+
+.pg-pad { -webkit-user-select: none; user-select: none; }
+.pg-pad canvas { pointer-events: none; -webkit-user-drag: none; }
+
+/* dialogue / action graph: columns touch, and it scrolls sideways once they reach their minimum width */
+.g-cols.g-talk { gap: 0; height: 4.375rem; }
+.g-cols.g-talk .g-col, .g-cols.g-talk .g-col:hover:not(:disabled) { flex: 1 1 0; min-width: 0; }
+.g-by-scene { margin-top: 0.875rem; }
+.g-span { margin: 0.5rem 0 2px; font-size: 0.625rem; line-height: 1.2; color: var(--muted); }
+
+.fullbtn { position: absolute; right: 1.5rem; bottom: 13.5rem; z-index: 36; width: 3.25rem; height: 3.25rem; border-radius: 50%; padding: 0; display: grid; place-items: center; background: var(--btn); color: var(--ink); }
+
+/* fullscreen: the script area covers the window, leaving only the pages on the background */
+@media screen {
+  body.zen { overflow: hidden; }
+  /* "Show info in fullscreen": lift the counters above the fullscreen page, into the bottom left corner */
+  body.zen .show-info-zen :is(.wordcount, .timers) { position: fixed; left: 0.75rem; z-index: 1001; }
+  body.zen > :not(#app, .host-lost) { display: none !important; }
+  body.zen .proj-root .panels > :first-child > .script-main { position: fixed; inset: 0; z-index: 1000; margin: 0 !important; padding: max(12px, calc((100vh - 11in) / 2)) 0 80px !important; height: auto; overflow-y: auto; background: var(--bg); }
+  body.zen .paper-col > :is(.gutter, .cbtn, .catmarks, .hdr-btn) { display: none !important; }
+  body.zen .cmt-hl { background: none !important; border-color: transparent !important; }
+}
+
+/* line-type drop-down in the script toolbar; a fixed width so the toolbar doesn't shift as the type changes */
+.script-tb > button.kindsel:not(.kbtn):not(.morebtn) { display: inline-flex; align-items: center; justify-content: space-between; gap: 0.5rem; min-width: 10.5rem; }
+.mm-menu.kind-menu { width: 17rem; border-radius: 0 0.5rem 0.5rem 0.5rem; }
+.mm-menu.kind-menu .mm-item { grid-template-columns: 1fr 2rem 4rem; padding-top: 0.4rem; padding-bottom: 0.4rem; }
+.kind-menu .mm-item[aria-checked='true'] { background: var(--accent); color: #fff; }
+.kind-menu .mm-item[aria-checked='true'] small { color: #fff; }
+.kind-menu .mm-item small:last-child { text-align: right; }
+
+/* the system text cursor over anything you can type in */
+.page, .page :is(.ProseMirror, input, textarea), .cc-card :is(input, textarea), .sticky textarea {
+  cursor: text;
+}
+
+/* fullscreen: flat pages, with no shading around them or between them */
+@media screen {
+  body.zen .proj-root::after { display: none; }
+  body.zen .page, body.zen .pb-gap { box-shadow: none !important; }
+  body.zen .proj-root .panels > :first-child > .script-main { transition: none; }
+}
+
+/* board cards are a fixed pixel size, so their text must not follow the scaling root size */
+.board-inner, .sticky { font-size: 16px; }
+
+.g-track i.on { cursor: pointer; }
+.g-track i.on:hover { filter: brightness(1.25); }
+
+/* the close X on every right sidebar: a true square with rounded corners */
+.rs .cbar-head button.ghost {
+  box-sizing: border-box; flex: none; display: inline-grid; place-items: center; width: 2rem; height: 2rem; min-width: 0; min-height: 0; padding: 0; line-height: 1; border: 1px solid transparent; border-radius: 0.5rem; }
+.rs .cbar-head button.ghost:hover { background: var(--btn); border-color: var(--line); }
+
+/* the sidebar and the round buttons beside it move with one duration and curve, so they stay together */
+.settings.rs { transition: transform .148s ease, visibility .148s ease; }
+@media (prefers-reduced-motion: reduce) { .settings.rs, .fab, .proj-root .script-main { transition: none; } }
+
+/* page and card texture: darken on light paper, lighten on paper below middle gray */
+.cc-card::after, .cc-card::before, .crumple .page:not(.scratch-page)::before,
+.crumple-scratch .page.scratch-page::after, .crumple-scratch .page.scratch-page::before { mix-blend-mode: darken !important; }
+.dk-chars .cc-card::after, .dk-chars .cc-card::before, .dk-script.crumple .page:not(.scratch-page)::before,
+.dk-scratch.crumple-scratch .page.scratch-page::after, .dk-scratch.crumple-scratch .page.scratch-page::before { mix-blend-mode: lighten !important; }
+
+/* speckled paper in hard-light; the file is centred on mid gray so it barely changes the sheet's brightness; follows the paper texture toggle. One copy per sheet */
+.grime, .wrinkle { display: none; }
+@media screen {
+  .crumple .page > .sheet-tex.grime, .crumple-scratch .page.scratch-page > .grime, .crumple-chars .cc-card > .grime {
+    display: block; position: absolute; inset: 0; pointer-events: none; z-index: 4; border-radius: inherit; mix-blend-mode: hard-light; opacity: .18;
+    background: url(../textures/grime.jpg) top / 100% calc(11in + 28px) repeat-y; }
+  .page > .sheet-tex { inset: auto 0; height: 11in; }
+  /* creased paper, neutral grey in hard-light: shades light paper and catches light on dark paper */
+  .crumple .page > .wrinkle { display: block; position: absolute; pointer-events: none; z-index: 4; mix-blend-mode: hard-light; opacity: calc(.125 * var(--fade, 1));
+    background: url(../textures/wrinkle.jpg) center / 100% 100%; }
+  .dk-script.crumple .page > .wrinkle { opacity: calc(.08 * var(--fade, 1)); }
+  /* white paper: pull the textures below mid grey so their light parts show too, and ease the fine noise to make room */
+  .white-script.crumple .page > .wrinkle { filter: brightness(.72); }
+  .white-script.crumple .page > .sheet-tex.grime { filter: brightness(.8); }
+  .white-script.crumple .page:not(.scratch-page)::before { opacity: .046; }
+  /* screenplay grain, a touch stronger than on the scratchpad and cards */
+  .crumple .page > .sheet-tex.grime { opacity: .21; }
+  .crumple-chars .cc-card > .grime { background-size: cover; opacity: .09; }
+}
+
+/* crumple texture at half strength */
+.crumple-scratch .page.scratch-page::after { opacity: .0625; }
+.dk-scratch.crumple-scratch .page.scratch-page::after { opacity: .025; }
+.cc-card::after { opacity: .1; }
+.dk-chars .cc-card::after { opacity: .04; }
+
+/* thin text cursor that follows the paper (a setting): black on light paper, white on dark, no outline */
+.cur-custom .page, .cur-custom .page :is(.ProseMirror, input, textarea), .cur-custom .cc-card :is(input, textarea), .cur-custom .sticky textarea {
+  cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='9' height='18' fill='none' shape-rendering='crispEdges'%3E%3Cpath d='M2 2.5h5M4.5 2v14M2 15.5h5' stroke='%23000' stroke-width='1'/%3E%3C/svg%3E") 4 9, text;
+}
+.cur-custom.dk-script .page:not(.scratch-page), .cur-custom.dk-script .page:not(.scratch-page) :is(.ProseMirror, input, textarea),
+.cur-custom.dk-scratch .page.scratch-page, .cur-custom.dk-scratch .page.scratch-page .ProseMirror,
+.cur-custom.dk-chars .cc-card :is(input, textarea), .cur-custom .sticky.dk textarea {
+  cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='9' height='18' fill='none' shape-rendering='crispEdges'%3E%3Cpath d='M2 2.5h5M4.5 2v14M2 15.5h5' stroke='%23fff' stroke-width='1'/%3E%3C/svg%3E") 4 9, text;
+}
+
+/* screenplay fine noise, a touch stronger than on the scratchpad and cards */
+@media screen {
+  .crumple .page:not(.scratch-page)::before { opacity: .115; }
+  .dk-script.crumple .page:not(.scratch-page)::before { opacity: .058; }
+  .white-script.crumple .page:not(.scratch-page)::before { opacity: .046; }
+}
+
+/* home page: the settings gear sits in the header, to the right of Sign out */
+.dash .topbar .gear { position: static; flex: none; width: 3rem; height: 3rem; padding: 0; border-radius: 50%; }
+@media (max-width: 760px) { .dash .topbar .gear { width: 36px; height: 36px; } }
+
+/* find and replace: a small window under the "Find..." button, and a wash over the current match */
+.find-win { position: fixed; z-index: 60; box-sizing: border-box; width: 20rem; max-width: calc(100vw - 16px); display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.5rem; padding: 0.75rem; font-size: 0.75rem; background: var(--panel); color: var(--ink); border: 1px solid var(--line); border-radius: 0.625rem; box-shadow: 0 0.375rem 1.5rem rgba(0,0,0,.4); }
+.find-row { display: flex; align-items: center; gap: 0.375rem; }
+.find-row input { flex: 1; min-width: 0; background: var(--field); }
+.find-win label { display: flex; align-items: center; gap: 0.375rem; }
+.find-count { flex: 1; color: var(--muted); }
+.find-marks i { position: fixed; z-index: 59; pointer-events: none; background: rgba(255,154,31,.45); border-radius: 2px; }
+@media print { .find-win, .find-marks { display: none; } }
+
+/* line types as icons, left of the screenplay toolbar; "Condense type modes" swaps in the drop-down */
+.kind-bar { display: flex; align-self: stretch; align-items: stretch; }
+.script-tb .kind-bar > button.kind-icon { width: 2.125rem; min-width: 0; min-height: 0; padding: 0; display: grid; place-items: center; background: none; border: 0; border-bottom: 3px solid transparent; border-top: 3px solid transparent; border-radius: 0; color: var(--muted); }
+.kind-bar .kind-sep { align-self: center; flex: none; width: 1px; height: 1.25rem; background: var(--muted); opacity: .3; margin: 0 0.25rem; }
+.kind-bar .kind-icon svg { width: 1.25rem; height: 1.25rem; }
+.script-tb .kind-bar > button.kind-icon:hover:not(:disabled) { color: var(--ink); }
+.script-tb .kind-bar > button.kind-icon[aria-pressed='true'] { color: var(--accent); border-bottom-color: var(--accent); background: color-mix(in srgb, var(--ink) 10%, transparent); }
+.script-tb .kind-bar > button.kind-icon { position: relative; }
+/* what Tab will switch to: a dot, pinned to the bottom so it sits level under every icon */
+.script-tb .kind-bar > button.kind-icon.next::after { content: ''; position: absolute; left: 50%; bottom: 0.3125rem; width: 0.3125rem; height: 0.3125rem; margin-left: -0.15625rem; border-radius: 50%; background: var(--accent); }
+.proj-root:not(.condense-types) .script-tb > button.kindsel { display: none !important; }
+.proj-root.condense-types .kind-bar { display: none; }
+.kind-tip { position: fixed; z-index: 70; pointer-events: none; padding: 0.5rem 0.75rem; text-align: center; white-space: nowrap; font-size: 0.75rem; line-height: 1.5; background: #2b2b2e; color: #fff; border-radius: 0.375rem; box-shadow: 0 0.25rem 1rem rgba(0,0,0,.35); }
+/* the type icons start closer to the revisions sidebar (each button already insets its icon) */
+.panels .script-toolbar.script-tb { padding-left: 0.375rem; }
+.proj-root.condense-types .panels .script-toolbar.script-tb { padding-left: 1.25rem; }
+
+/* Tips: the "i" button sits above fullscreen, and its sidebar lists the hotkeys */
+.tipsbtn { position: absolute; right: 1.5rem; bottom: 17.5rem; z-index: 36; width: 3.25rem; height: 3.25rem; border-radius: 50%; padding: 0; display: grid; place-items: center; background: var(--btn); color: var(--ink); box-shadow: 0 0.25rem 0.875rem rgba(0,0,0,.4); }
+.settings.rs > .tipsbar { padding: 12px 16px 2rem; font-size: 0.8125rem; line-height: 1.45; }
+.tipsbar .cbar-head strong { font-size: 1.125rem; font-weight: 700; }
+.tipsbar .g-head { margin: 0 0 0.5rem; font-size: 0.9375rem; font-weight: 700; }
+.tips-list { display: grid; grid-template-columns: max-content 1fr; gap: 0.5rem 0.875rem; margin: 0; align-items: baseline; }
+.tips-list dd { margin: 0; }
+.tips-list kbd { font: 600 0.75rem Inter, system-ui, sans-serif; white-space: nowrap; padding: 0.125rem 0.375rem; border: 1px solid var(--line); background: var(--btn); }
+@media print { .tipsbtn, .scene-room { display: none !important; } }
+
+/* home page: everything in the new project row is one height, and the title box is square */
+.dash .new-proj { --row-h: 4.25rem; align-items: center; }
+.dash .new-proj > :is(input, select, button) { box-sizing: border-box; height: var(--row-h); padding-top: 0; padding-bottom: 0; }
+.dash .new-proj input { border-radius: 0; }
+
+/* home page settings sidebar: everything centred */
+.settings:not(.rs) :is(.set-title, .set-head) { padding-left: 1.875rem; padding-right: 1.875rem; text-align: center; }
+.settings:not(.rs) .cw-box { padding-left: 1.875rem; padding-right: 1.875rem; justify-items: center; }
+.settings:not(.rs) .cw-box > * { width: 100%; max-width: 13rem; box-sizing: border-box; text-align: center; }
+
+/* project cards: the three dots, their menu, and renaming in place */
+.pcard > .pcard-more { position: absolute; z-index: 3; right: 10px; bottom: 20px; width: 32px; height: 44px; padding: 0; display: grid; place-items: center; border: none; background: transparent; box-shadow: none; color: inherit; }
+.pcard > .pcard-more:hover { background: rgba(128,128,128,.28); }
+.pcard > .pcard-del { right: 50px; }
+.pcard-foot { padding-right: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex: none; }
+.pcard-menu { min-width: 200px; padding: 0.375rem 0; }
+.pcard-menu .menu-item { display: flex; align-items: center; gap: 16px; width: 100%; padding: 10px 18px; border: none; background: transparent; color: inherit; font: inherit; font-size: 15px; text-align: left; }
+.pcard-menu .menu-item:hover, .pcard-menu .menu-item:focus-visible { background: var(--btn); }
+.pmenu-ico, .pmenu-ico svg { display: block; width: 20px; height: 20px; }
+.pcard-rename { flex: 1; min-width: 0; font: inherit; font-size: 37.2px; font-weight: 600; line-height: 1.2; color: inherit; background: rgba(128,128,128,.22); border: 1px solid currentColor; border-radius: 0; padding: 0 6px; }
+.settings:not(.rs) .set-rule { margin-left: 1.875rem; }
+
+/* the aliases line under the suffix: the four name lines are packed to stay clear of the Description box */
+.cc-names { top: 0.625rem; }
+.cc-names .cc-name { height: 2.125rem; }
+.cc-names .cc-last { height: 1.375rem; }
+.cc-names :is(.cc-suffix, .cc-aliases) { height: 1.125rem; font-size: 0.8125rem; text-overflow: ellipsis; }
+/* names start clear of the "Character Map" heading */
+.cc-names { left: 20rem; }
+.cc-names input { text-overflow: ellipsis; }
+
+/* drag handle on the left edge of a resizable right sidebar */
+.rs-grip { position: fixed; top: calc(var(--topbar-h, 3.0625rem) + var(--toolbar-h, 3.75rem)); bottom: 0; right: calc(var(--rs-w, 22.5rem) - 0.25rem); width: 0.5rem; z-index: 38; cursor: ew-resize; touch-action: none; }
+.rs-grip[hidden] { display: none; }
+.rs-grip::after { content: ''; position: absolute; top: 50%; left: 3px; width: 3px; height: 2.5rem; translate: 0 -50%; background: var(--muted); }
+.rs-grip:hover, .rs-grip:active { background: linear-gradient(to right, transparent 3px, var(--accent) 3px 5px, transparent 5px); }
+.rs-dragging { user-select: none; cursor: ew-resize; }
+.rs-dragging :is(.fab, .script-main) { transition: none; }
+
+/* shooting script */
+.shot-layer { position: absolute; inset: 0; pointer-events: none; z-index: 4; }
+.shot-layer[hidden] { display: none; }
+.shot-box, .shot-rule button { pointer-events: auto; }
+.shot-box { position: absolute; right: 2rem; display: flex; align-items: center; }
+.shot-box input { width: 3rem; height: 1.125rem; padding: 0 2px; text-align: center; text-transform: uppercase; font-size: 0.75rem; background: transparent; color: #1a1a1a; border: 1px solid #777; }
+.shot-warn { position: absolute; left: calc(100% + 4px); color: #d22; font-weight: 700; cursor: default; pointer-events: auto; }
+.shot-warn:hover::after { content: attr(data-tip); position: absolute; right: 0; bottom: calc(100% + 4px); white-space: nowrap; font-size: 0.75rem; font-weight: 400; line-height: 1.5; padding: 0.25rem 0.5rem; background: #2b2b2e; color: #fff; border-radius: 0.375rem; box-shadow: 0 0.25rem 1rem rgba(0,0,0,.35); pointer-events: none; }
+.shot-box:hover { z-index: 1; }
+.shot-warn[hidden] { display: none; }
+.shot-rule { position: absolute; border-left: 2px solid #1a1a1a; }
+.shot-rule button { position: absolute; bottom: 100%; left: -0.5rem; padding: 0; border: 0; background: none; color: #1a1a1a; font-size: 0.625rem; white-space: nowrap; }
+.shot-rule .shot-unlink { bottom: auto; top: 100%; left: -0.3rem; }
+.shot-menu { display: grid; gap: 4px; padding: 6px; width: 14rem; max-height: 14rem; overflow: auto; background: var(--panel); border: 1px solid var(--line); }
+@media print { .shot-layer { display: none; } }
+.sc-num { width: 3rem; flex: none; text-align: center; }
+.sb-jump { padding: 0 0.25rem; }
+
+.settings:not(.rs) .set-title { text-align: left; }
+.set-name { display: grid; gap: 0.625rem; padding: 1rem 1.875rem 1.875rem; }
+.set-name-form { display: flex; gap: 0.5rem; }
+.set-name-form[hidden] { display: none; }
+.set-name-form input { flex: 1; min-width: 0; margin: 0; }

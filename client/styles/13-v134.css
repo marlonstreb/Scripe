@@ -1,0 +1,64 @@
+.scratch-root .scratch-x { position: absolute; z-index: 2; top: .125rem; right: .125rem; width: 1.25rem; height: 1.25rem; display: grid; place-items: center; font-size: .8125rem; line-height: 1; color: var(--muted); opacity: 0; }
+.scratch-root .scratch-tab:hover .scratch-x { opacity: 1; }
+.scratch-root .scratch-x:hover { color: #ff8a7a; }
+@media (hover: none) { .scratch-root .scratch-x { opacity: .7; } }
+
+.wb-x { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 2.75rem; height: 2.75rem; display: grid; place-items: center; font: 700 1.75rem/1 Inter, system-ui, sans-serif; color: #fff; text-shadow: 0 1px 3px rgba(0,0,0,.9), 0 0 10px rgba(0,0,0,.7); opacity: 0; }
+.wb-avatar:hover .wb-x, .wb-avatar:focus-within .wb-x { opacity: 1; }
+
+.sticky .grip .gbtn { align-self: stretch; display: flex; align-items: center; justify-content: center; line-height: 1; }
+.sticky .grip .gbtn .gicon { display: flex; margin: 0; opacity: 1; }
+.sticky .grip .gicon svg { width: 14px; height: 14px; }
+
+/* the Tab dot sits halfway between the icon and the accent line */
+.script-tb .kind-bar > button.kind-icon.next::after { bottom: calc(25% - .46875rem); }
+.pcard > .pcard-sw svg { width: 31.7px; height: 27.3px; }
+
+/* storyboard: the fold arrow sits on a button like the others on its bar */
+.shots-panel .sb-scene:not(.loose) > .sc-head .sc-chev { width: 2.25rem; min-width: 2.25rem; height: 2.25rem; padding: 0; top: 0; flex: none; }
+.shots-panel .sb-scene:not(.loose) > .sc-head .sc-chev { width: 1.5rem; min-width: 1.5rem; height: 1.5rem; top: 0; }
+.shots-panel .sc-chev:disabled { opacity: .5; cursor: default; }
+
+/* empty sticky and character screens: a much lighter label */
+.board-empty .cc-empty, .cc-list.empty .cc-empty { color: var(--ink); }
+
+/* storyboard size slider: the handle travels the whole length of the bar */
+input[type=range].sizer { appearance: none; margin: 0; padding: 0; border: 0; height: 1rem; background: linear-gradient(#e8e8ec, #e8e8ec) center / 100% 4px no-repeat; }
+input[type=range].sizer::-webkit-slider-thumb { appearance: none; width: .875rem; height: .875rem; border-radius: 50%; background: var(--accent); }
+input[type=range].sizer::-moz-range-thumb { width: .875rem; height: .875rem; border: 0; border-radius: 50%; background: var(--accent); }
+
+/* project cards: type shares the icon row, the title gets a whole line */
+.pcard .pcard-head { flex-direction: column-reverse; align-items: stretch; gap: 0; padding-right: 0; margin-top: -6.5px; }
+.pcard .pcard-head .pcard-type { height: 37.7px; line-height: 37.7px; }
+.pcard .pcard-head .pcard-title, .pcard .pcard-head .pcard-rename { flex: none; line-height: 1.2; }
+
+/* share window: the X is its own button */
+button.rm-x, button.rm-x:hover { width: 2rem; height: 2rem; flex: none; padding: 0; display: grid; place-items: center; border: 0; background: transparent; box-shadow: none; color: #a62b22; }
+button.rm-x:hover { background: rgba(128,128,128,.18); }
+
+.copy-spot { position: relative; display: inline-flex; }
+.copied-pop { position: absolute; left: 50%; bottom: calc(100% + 4px); transform: translateX(-50%); padding: 4px 8px; background: #222225; color: #fff; font-size: .8125rem; white-space: nowrap; pointer-events: none; z-index: 5; animation: copied-rise 1.25s ease-out forwards; }
+@keyframes copied-rise { 0% { opacity: 1; translate: 0 0; } 40% { opacity: 1; } 100% { opacity: 0; translate: 0 -1.5rem; } }
+
+/* title page: no outline around the line being typed in */
+.titlepage :is(input, textarea):is(:focus, :focus-visible) { outline: none !important; box-shadow: none !important; border-color: transparent !important; }
+
+/* sign-in screens follow the rest of the app rather than plain white */
+body:has(.auth) { background: var(--bg); color: var(--ink); }
+.auth .auth-plain, .auth-msg.ok { color: var(--ink); }
+.auth a { color: var(--accent-light); }
+.auth-splash { color: var(--muted); }
+.auth-msg { color: #ff9a8a; }
+.auth-google { color: var(--muted); }
+.auth footer { border-top: 1px solid var(--line); }
+
+/* share window: invite link rows */
+.invite-box { display: grid; grid-template-columns: minmax(0, 1fr); gap: .5rem; min-width: 0; }
+.invite-box .row > :not(.invite-spot) { flex: none; }
+.invite-spot { flex: 1; min-width: 0; }
+.invite-link { width: 100%; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: left; }
+.invite-link:disabled { cursor: default; opacity: .5; min-height: 2.25rem; }
+
+/* project cards: the type matches "# people", and the name moves up, stopping short of the corner icons */
+.proj-grid .pcard .pcard-head .pcard-type { font-size: 17px !important; height: auto; line-height: 1.2; padding-top: 6.5px; }
+.proj-grid .pcard .pcard-head .pcard-title, .proj-grid .pcard .pcard-head .pcard-rename { padding-right: 7.5rem; }

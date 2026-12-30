@@ -1,0 +1,19 @@
+/* storyboard: count sits right after the name in every state; empty scenes use the condensed bar */
+.shots-panel .sb-scene:not(.loose) > .sc-head .sc-name { field-sizing: content; flex: 0 1 auto; min-width: 0; max-width: 26.25rem; padding: 0 .25rem; }
+.shots-panel .sb-scene.collapsed.noshots { padding-top: 2px; padding-bottom: 2px; }
+.shots-panel .sb-scene.noshots .sc-chev { cursor: default; }
+.sb-area { position: relative; }
+.sc-dropline { position: absolute; z-index: 8; height: 4px; border-radius: 2px; background: var(--accent); pointer-events: none; box-shadow: 0 0 6px var(--accent); }
+.sc-dropline[hidden] { display: none; }
+
+/* project cards: every label follows the ink picked for the card; eased photo fade */
+.pcard.pcard :is(.pcard-title, .pcard-title input, .pcard-type, .pcard-owner, .pcard-role, .pcard-pages, .pcard-foot), .pcard.pcard > :is(.pcard-sw, .pcard-img, .pcard-more) { color: var(--title-ink, #fff) !important; }
+.pcard.pcard .pcard-role { border-color: color-mix(in srgb, var(--title-ink, #fff) 30%, transparent); }
+.pcard.photo > .pcard-photo { --fade: linear-gradient(to right, transparent 8%, rgb(0 0 0 / .01) 18%, rgb(0 0 0 / .04) 27%, rgb(0 0 0 / .1) 36%, rgb(0 0 0 / .19) 45%, rgb(0 0 0 / .31) 54%, rgb(0 0 0 / .45) 63%, rgb(0 0 0 / .61) 72%, rgb(0 0 0 / .77) 81%, rgb(0 0 0 / .91) 90%, #000 100%); -webkit-mask-image: var(--fade); mask-image: var(--fade); }
+
+/* screenplay line-type icons fill the header bar's height */
+.script-toolbar.script-tb .kind-bar { align-self: stretch; align-items: stretch; margin-top: -.5rem; margin-bottom: -.5rem; }
+.script-toolbar.script-tb .kind-bar > button.kind-icon { height: auto; align-self: stretch; }
+
+.cc-add, .cc-add:hover { box-shadow: 0 0.25rem 0.875rem rgba(0,0,0,.4); }
+.scratch-root .scratch-date { display: block; white-space: nowrap; overflow: hidden; margin-right: -1rem; letter-spacing: -.01em; }

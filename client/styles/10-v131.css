@@ -1,0 +1,56 @@
+/* home header: one control height (the bell's) and one text size */
+.dash .topbar { position: sticky; }
+.dash .topbar > strong, .dash .topbar .muted, .dash .topbar input, .dash .topbar button.signout { font-size: .875rem; }
+.dash .topbar :is(input, button.signout, button.bell, button.gear) { height: 2.25rem !important; min-height: 0; box-sizing: border-box; }
+.dash .topbar button.gear { width: 2.25rem; }
+.dash .topbar input.proj-search { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 15rem; margin: 0; text-align: center; }
+.dash .topbar input.server-addr { width: 9.375rem; margin: 0; flex: none; }
+@media (max-width: 1100px) { .dash .topbar input.proj-search { position: static; transform: none; width: 10rem; } }
+
+/* welcome card: 10% of the page background mixed in; the lower-left block stays darker by the same ratio */
+.wb { --wb: color-mix(in srgb, #e2e1de 90%, var(--bg)); background: var(--wb); }
+.wb .wb-avatar, .wb .wb-avatar:hover { border-color: var(--wb); }
+.wb .wb-strip > div:first-child { background: color-mix(in srgb, var(--wb) 92.9%, #000); }
+
+/* condensed scenes: closer together, "NAME \2022  # Shots", everything on one centre line */
+.sb-scene:not(.loose) + .sb-scene:not(.loose) { margin-top: -18px; }
+.sb-scene:not(.loose) .sc-head { align-items: center; height: 1.5rem; }
+.sb-scene:not(.loose) .sc-head > * { height: 1.5rem; line-height: 1.5rem; margin-top: 0; margin-bottom: 0; box-sizing: border-box; }
+.sb-scene:not(.loose) .sc-head .sc-chev { display: grid; place-items: center; position: relative; top: -1px; }
+.sb-scene:not(.loose) .sc-head .sc-name { field-sizing: content; flex: 0 1 auto; min-width: 0; max-width: 26.25rem; padding: 0 .25rem; border-width: 0; font-size: .9375rem; }
+.sb-scene:not(.loose) .sc-head .sc-num { line-height: 1.375rem; padding-top: 0 !important; padding-bottom: 0 !important; font-size: .9375rem; }
+.sb-scene:not(.loose) .sc-head .sc-count { display: inline-flex; align-items: center; gap: .375rem; font: .9375rem/1.5rem 'Courier Prime', 'Courier New', monospace; }
+.sb-scene:not(.loose) .sc-head .sc-count::before { content: '\2022'; }
+.sb-scene:not(.loose) .sc-head button { display: inline-flex; align-items: center; justify-content: center; }
+
+/* instanced shots */
+.sb-capwrap { position: relative; }
+.sb-capwrap .sb-cap { display: block; }
+.sb-linked { position: absolute; right: 7px; bottom: 5px; font-size: 13px; line-height: 0; opacity: .45; pointer-events: none; }
+.sb-linked[hidden] { display: none; }
+.sb-dot { position: absolute; right: 6px; bottom: 6px; width: 11px; height: 11px; border-radius: 50%; box-shadow: 0 0 0 1px rgba(0,0,0,.65), 0 0 0 2px rgba(255,255,255,.55); pointer-events: none; z-index: 2; border-radius: 50% !important; }
+@media print { .sb-dot { display: none; } }
+
+/* new scratchpad button: the zoom buttons' plus, centred */
+.scratch-root .scratch-add { display: grid; place-items: center; padding: 0; width: 1.875rem; height: 1.875rem; border-radius: 50%; }
+.scratch-add svg { width: 1.0625rem; height: 1.0625rem; display: block; }
+.scratch-root .scratch-name { justify-self: start; }
+.scratch-root .scratch-rename { min-width: 0; }
+
+/* beat sheet paper: same default and same texture as the other tabs */
+.beats .beat { background: var(--paper); position: relative; }
+.set-beats .beats .beat { background: var(--pg-beats); }
+@media screen {
+  .crumple-beats .beats .beat::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: url(../textures/grime.jpg) center / cover; mix-blend-mode: hard-light; opacity: .21; }
+  .crumple-beats .beats .beat::before { content: ''; position: absolute; inset: 0; pointer-events: none; background: url(../textures/wrinkle.jpg) center / 100% 100%; mix-blend-mode: hard-light; opacity: .125; }
+}
+
+.dash .topbar button.bell { width: 2.25rem !important; }
+
+/* scroll bars follow the page background: lighter on a dark one, darker on a light one */
+::-webkit-scrollbar { width: 12px; height: 12px; }
+::-webkit-scrollbar-track, ::-webkit-scrollbar-corner { background: color-mix(in srgb, var(--bg), var(--sb-to, #fff) 6%); }
+::-webkit-scrollbar-thumb { background: color-mix(in srgb, var(--bg), var(--sb-to, #fff) 28%); border-radius: 6px; border: 2px solid color-mix(in srgb, var(--bg), var(--sb-to, #fff) 6%); }
+::-webkit-scrollbar-thumb:hover { background: color-mix(in srgb, var(--bg), var(--sb-to, #fff) 40%); }
+@supports not selector(::-webkit-scrollbar) { * { scrollbar-color: color-mix(in srgb, var(--bg), var(--sb-to, #fff) 28%) color-mix(in srgb, var(--bg), var(--sb-to, #fff) 6%); } }
+body.zen:not(.sb-near) ::-webkit-scrollbar-thumb, body.zen:not(.sb-near) ::-webkit-scrollbar-track, body.zen:not(.sb-near) ::-webkit-scrollbar-corner { background: transparent; border-color: transparent; }

@@ -1,0 +1,25 @@
+[Unit]
+Descripen=Scripe screenwriting app
+After=network.target
+
+[Service]
+Type=simple
+User=scripe
+Group=scripe
+WorkingDirectory=/opt/scripe
+Environment=NODE_ENV=production
+Environment=PORT=3000
+Environment=DATA_DIR=/var/lib/scripe
+Environment=APP_URL=https://goob.click
+# Google sign-in: paste your OAuth client ID and uncomment
+# Environment=GOOGLE_CLIENT_ID=1234567890-abc.apps.googleusercontent.com
+# Uncomment to send invite and password reset emails:
+# Environment=SMTP_URL=smtps://user:password@smtp.example.com:465
+# Environment=MAIL_FROM=Scripe <invites@goob.click>
+StateDirectory=scripe
+ExecStart=/usr/bin/node --disable-warning=ExperimentalWarning server/index.js
+Restart=always
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target

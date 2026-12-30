@@ -1,0 +1,16 @@
+/* project cards: a steady column count, so resizing scales the cards instead of reshuffling them */
+@media (min-width: 901px) { .proj-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (min-width: 601px) and (max-width: 900px) { .proj-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+/* settings gear sits in line with the other header buttons (no corner offset) */
+.dash .topbar button.gear { inset: auto; align-self: center; }
+/* duplicate as instance: the link mark sits on the corner of the copy icon */
+.shots-panel .sb-card .sb-top .sb-act { display: grid; place-items: center; }
+/* and the lettering shrinks with the card, so nothing gets cut off on a narrow window */
+@media (min-width: 601px) {
+  .proj-grid .pcard { container-type: inline-size; padding: min(27.3px, 5.6%) min(33.8px, 6.9%); gap: min(6.5px, 1%); }
+  .proj-grid .pcard .pcard-head .pcard-title { font-size: min(37.2px, 8.8cqw); }
+  .proj-grid .pcard .pcard-type, .proj-grid .pcard .pcard-owner, .proj-grid .pcard:not(.colored) .pcard-owner, .proj-grid .pcard .pcard-pages { font-size: min(22.1px, 5.2cqw); }
+  .proj-grid .pcard .pcard-foot { font-size: min(27px, 6cqw); }
+}
+/* narrow windows: a card grows rather than cutting off its last line */
+.proj-grid .pcard { min-height: min-content; }

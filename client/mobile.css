@@ -1,0 +1,74 @@
+/* Phones only. Every rule stays inside the media query so the desktop layout is untouched. */
+.m-tools { display: none; }
+@media screen and (max-width: 760px), screen and (max-height: 500px) and (pointer: coarse) {
+  :root { --m-bar: calc(56px + env(safe-area-inset-bottom, 0px)); }
+  input, textarea, select { font-size: 16px; } /* stops iOS zooming in on focus */
+
+  /* tabs become a bottom bar */
+  .proj-root { padding: 0 0 var(--m-bar) 0 !important; }
+  .proj-root > .tabs { top: auto; right: 0; bottom: 0; width: auto; height: var(--m-bar); flex-direction: row; padding-bottom: env(safe-area-inset-bottom, 0px); overflow-x: auto; overflow-y: hidden; border-top: 1px solid var(--line); }
+  .proj-root > .tabs .tab, .proj-root > .tabs .tab-logo { flex: 1 0 52px; width: auto; height: 55px; font-size: 10px; text-align: center; gap: 2px; padding: 0 2px; }
+  .proj-root > .tabs .tab.active { box-shadow: inset 0 3px 0 var(--accent); }
+  .proj-root:has(.panels > .has-rev) .tab-logo span { left: 0; }
+  .proj-root > .topbar { overflow-x: auto; flex-wrap: nowrap; gap: 8px; padding-left: 8px; padding-right: 8px; }
+  .proj-root > .topbar > * { flex-shrink: 0; }
+  .panels .script-toolbar button, .panels .script-toolbar select { min-height: 40px; }
+
+  /* side panels stay hidden until asked for */
+  .panels > :first-child.has-rev { padding-left: 0; }
+  .proj-root .panels > .revbar.show { display: none; }
+  .proj-root.m-revs .panels > .revbar.show { display: block; left: 0; width: min(280px, 85vw); }
+  .settings.rs, .catbar, .gbar { width: 100%; max-width: 100vw; right: 0 !important; }
+  .settings.rs { bottom: var(--m-bar); }
+  .rs-grip { display: none; }
+  .proj-root:has(.rs.open) .script-main { margin-right: 0; }
+  .proj-root .fab, .proj-root:has(.rs.open) .fab { width: 46px; height: 46px; right: 10px !important; }
+  .proj-root .panels > :first-child > .catbtn { bottom: 64px; }
+  .proj-root .graphbtn { bottom: 118px; }
+  .proj-root .tipsbtn { bottom: calc(13.5rem + 54px); }
+  .proj-root .rgear { bottom: 10px; }
+  .gutter { display: none; }
+
+  /* script page */
+  .panels > :first-child > .script-main { overflow-x: auto; padding-bottom: 130px; }
+  .scroll-pos, .proj-root:has(.rs.open) .scroll-pos { margin-right: 0; }
+  .m-tools { display: flex; gap: 6px; position: absolute; left: 8px; bottom: 10px; z-index: 34; }
+  .m-tools button { min-height: 40px; padding: 0 10px; font-size: 13px; }
+  .m-tools button[aria-pressed="true"] { border-color: var(--accent); }
+  .wordcount, .timers { display: none; left: 8px; max-width: calc(100vw - 80px); }
+  .proj-root.m-info .wordcount, .proj-root.m-info .timers { display: block; background: var(--panel); color: var(--ink); padding: 4px 8px; border-radius: 6px; }
+  .wordcount { bottom: 58px; }
+  .timers { bottom: 86px; }
+  .af-item { padding-top: 10px; padding-bottom: 10px; }
+  .autofill { max-width: calc(100vw - 16px); }
+
+  /* other tabs */
+  .scratch-root .page { width: 100%; min-width: 0; padding: 20px 16px; }
+  .cc-list { justify-content: center; gap: 16px; padding-left: 8px; padding-right: 8px; }
+  .cc-list > * { max-width: 100%; }
+  .board { height: calc(100% - 60px); }
+  .tile, .tray-handle { touch-action: none; }
+
+  /* projects page */
+  .dash { height: auto; min-height: 100dvh; overflow: visible; }
+  .dash > .wrap, .dash > .wrap.no-scroll { flex: none; overflow: visible; padding-left: 12px; padding-right: 12px; }
+  .dash > .watermark { position: static; }
+  .dash .topbar { font-size: 16px; padding: 10px 12px; gap: 8px; flex-wrap: wrap; }
+  .dash .topbar button, .dash .muted { font-size: 14px; }
+  .dash h2, .dash .tight h2 { font-size: 24px; }
+  .dash .new-proj { flex-wrap: wrap; font-size: 16px; gap: 8px; margin-bottom: 20px; }
+  .dash .new-proj input { max-width: none; flex: 1 1 100%; padding: 12px; }
+  .dash .new-proj select, .dash .new-proj button { padding: 10px 14px; }
+  .dash .new-proj { --row-h: 46px; }
+  .proj-grid { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+  .pcard { aspect-ratio: auto; min-height: 190px; padding: 60px 16px 16px; }
+  .pcard-head { padding-right: 0; }
+  .pcard-head .pcard-title, .pcard-title { font-size: 24px; }
+  .pcard-type, .pcard-owner, .pcard-pages, .pcard:not(.colored) .pcard-owner { font-size: 15px; }
+  .pcard-foot { font-size: 16px; }
+  .wb { width: 100%; }
+  .wb h1 { font-size: 28px; }
+  .wb-strip, .tight .wb-strip { font-size: 14px; }
+  .auth form input:not([type=checkbox]) { height: 56px; }
+  .auth .auth-go { height: 64px; }
+}

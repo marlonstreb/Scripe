@@ -1,0 +1,63 @@
+/* ---------- 1.32: one set of greys, type sizes and control heights ---------- */
+:root { --ink-2: #c9c9ce; --ui-s: .8125rem; --ui-m: .9375rem; }
+.timers, .scratch-date, .scratch-count, .wordcount, .sc-count, .sc-n { color: var(--muted); }
+.script-toolbar :is(button, select, label, .muted, span) { font-size: var(--ui-s); }
+.script-toolbar :is(button, select) { height: 2rem; box-sizing: border-box; padding-top: 0; padding-bottom: 0; line-height: 1; }
+.script-toolbar label { display: inline-flex; align-items: center; gap: .375rem; }
+.script-toolbar .muted { color: var(--muted); }
+
+/* home header and welcome card */
+.dash .topbar > strong { font-size: 1.75rem; line-height: 1; }
+.wb { --wb: color-mix(in srgb, #e2e1de 13%, var(--bg)); }
+.wb .wb-strip > div:first-child { background: color-mix(in srgb, var(--wb) 82%, #000); color: var(--muted); }
+.wb h1 { color: color-mix(in srgb, var(--ink) 86%, var(--bg)); }
+.wb .streak { color: var(--muted); }
+.wb .streak strong { color: var(--ink-2); }
+
+/* project cards */
+.pcard .pcard-title, .pcard .pcard-title input { color: var(--title-ink, #fff) !important; }
+@media (min-width: 761px) {
+.pcard .pcard-owner, .pcard:not(.colored) .pcard-owner { font-size: 27px; line-height: 1.2; }
+.pcard .pcard-pages { font-size: 17px !important; }
+.pcard .pcard-foot { font-size: 22.1px; }
+}
+.pcard > .pcard-sw::after { content: none; }
+.pcard > .pcard-sw svg { width: 27.3px; height: 27.3px; }
+
+/* storyboard scene bars */
+.shots-panel .sb-scene.noshots { padding-top: 10px; padding-bottom: 10px; }
+.shots-panel .sb-scene.noshots .sc-head { margin-bottom: 0; }
+.shots-panel .sb-scene.noshots .sb-grid:empty { min-height: 0; }
+.shots-panel .sb-scene:not(.loose) > .sc-head { align-items: center; min-height: 2.25rem; }
+.shots-panel .sb-scene:not(.loose) > .sc-head :is(.sc-chev, .sc-num, .sc-name, .sc-count, button) { margin-top: 0; margin-bottom: 0; box-sizing: border-box; font-family: 'Courier Prime', 'Courier New', monospace; font-size: var(--ui-m); }
+.shots-panel .sb-scene:not(.loose) > .sc-head .sc-chev { display: grid; place-items: center; align-self: center; width: 1rem; height: 1.5rem; line-height: 1; }
+.shots-panel .sb-scene:not(.loose) > .sc-head .sc-count { display: inline-flex; align-items: center; gap: .375rem; line-height: 1; }
+.shots-panel .sb-scene:not(.loose) > .sc-head .sc-count::before { content: '\2022'; }
+.shots-panel .sb-scene:not(.loose) > .sc-head button { display: inline-flex; align-items: center; justify-content: center; height: 2.25rem; min-width: 2.25rem; padding: 0 .625rem; line-height: 1; background: var(--field); border: 1px solid var(--line); }
+.shots-panel .sb-scene:not(.loose) > .sc-head { min-height: 1.5rem; }
+.shots-panel .sb-scene:not(.loose) > .sc-head button { height: 1.5rem; min-width: 1.5rem; }
+.shots-panel .sc-grip { cursor: grab; }
+.shots-panel .sb-scene.sel { border-color: var(--ink-2); }
+.shots-panel .sb-scene.sel > .sc-head .sc-num { border: 2px solid #fff; }
+.sb-dot { box-shadow: none; }
+
+/* drawing window: one line of tools */
+.modal .draw-size.draw-size, .modal .draw-size.draw-size span { border-radius: 50% !important; }
+.draw-sep { width: 1px; align-self: stretch; background: var(--line); }
+
+/* cork: held still at one on-screen size, whatever the zoom */
+.cork-board .board-wrap, .cork-shots .shots-panel { background: #8a6a47 url('../textures/cork.jpg') center top / calc(1280px / var(--page-zoom, 1)) auto repeat; }
+.cork-board .board-wrap .board, .cork-shots .shots-panel .sb-area { background: transparent; }
+.cork-shots .shots-panel .sb-scene:not(.loose) { background: color-mix(in srgb, var(--bg) 84%, transparent); }
+
+/* beat cards show windows onto one screen-wide sheet of paper, sized like a script page */
+@media screen {
+  .crumple-beats .beats .beat::after, .crumple-beats .beats .beat::before { background-attachment: fixed; background-position: center top; }
+  .crumple-beats .beats .beat::after { background-size: 8.5in calc(11in + 28px); background-repeat: repeat; }
+  .crumple-beats .beats .beat::before { background-size: 8.5in 11in; background-repeat: repeat; }
+}
+
+/* the page number stays beside the scroll bar in fullscreen */
+body.zen .scroll-pos { position: fixed; z-index: 1001; margin-right: 0 !important; }
+.cork-board .board-wrap .board { height: calc(100vh - 90px); }
+.cork-board .board-empty { color: #fff; text-shadow: 0 1px 4px #000; }
