@@ -5,6 +5,7 @@ import os from 'node:os'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { changed } from './dirty.js'
+import { canUpdate, startUpdates, checkForUpdate, readyVersion, wantUpdate, installUpdate } from './updates.js'
 
 const here = path.dirname(fileURLToPath(import.meta.url))
 const PORT = 3517
@@ -195,6 +196,37 @@ ipcMain.on('move-mouse', (e, x, y) => {
   mouse.stdin.write(`[W.M]::SetCursorPos(${Math.round(p.x)},${Math.round(p.y)}) | Out-Null\n`)
 })
 
+// ---------- updates ----------
+// everything is saved by now: hand over to the installer if an update was asked for, otherwise just close
+function leave() {
+  if (!installUpdate()) return app.exit(0)
+  setTimeout(() => app.exit(0), 3000) // the installer waits for this app to be gone
+}
+function updateNow() {
+  if (!wantUpdate()) return
+  if (files) return app.quit() // asks about unsaved work first, then leaves
+  quitting = true
+  leave()
+}
+async function askForUpdate() {
+  let message = 'You have the newest version of Scripe.', detail = `Version ${app.getVersion()}`
+  try {
+    const { version, done } = await checkForUpdate()
+    if (version) {
+      done?.catch(() => {})
+      if (readyVersion()) return // the notice is already showing
+      message = `Scripe ${version} is downloading.`
+      detail = 'You can keep writing. A notice appears when it is ready to install.'
+    }
+  } catch {
+    message = 'Scripe couldn’t check for updates.'
+    detail = 'Check your internet connection and try again. Details are in update.log in your Scripe folder.'
+  }
+  dialog.showMessageBox({ type: 'info', title: 'Scripe', message, detail, buttons: ['OK'], noLink: true })
+}
+ipcMain.handle('update-ready', (e) => (ours(e) ? readyVersion() : ''))
+ipcMain.on('install-update', (e) => { if (ours(e)) updateNow() })
+
 function menu() {
   Menu.setApplicationMenu(Menu.buildFromTemplate([
     ...(process.platform === 'darwin' ? [{ role: 'appMenu' }] : []),
@@ -202,6 +234,7 @@ function menu() {
       { label: 'Open second account window', click: () => open('persist:second') },
       { label: 'My projects', click: () => BrowserWindow.getFocusedWindow()?.loadURL(url) },
       { label: 'Show project folder', click: () => shell.openPath(home) },
+      ...(!canUpdate ? [] : [{ type: 'separator' }, readyVersion() ? { label: `Update to ${readyVersion()} and restart`, click: updateNow } : { label: 'Check for updates…', click: askForUpdate }]),
       { type: 'separator' }, { role: 'quit' },
     ] },
     { role: 'editMenu' }, { label: 'View', submenu: [{ role: 'reload' }, { role: 'togglefullscreen' }, { role: 'toggleDevTools' }] },
@@ -244,6 +277,10 @@ else {
     menu()
     open()
     mouseHelper()
+    startUpdates(path.join(home, 'update.log'), (version) => {
+      menu()
+      for (const w of BrowserWindow.getAllWindows()) if (originOf(w.webContents.getURL()) === originOf(url)) w.webContents.send('update-ready', version)
+    })
   }).catch((e) => { dialog.showErrorBox('Scripe could not start', String(e.stack || e)); app.exit(1) })
   app.on('window-all-closed', () => app.quit())
   // give the last edits time to reach the database, then write the files
@@ -252,7 +289,7 @@ else {
     e.preventDefault()
     const open = [...new Set(BrowserWindow.getAllWindows().map((w) => projectOf(w.webContents)).filter(Boolean))]
     const choice = open.some(unsaved) ? dialog.showMessageBoxSync({ type: 'question', title: 'Scripe', message: 'Save your changes before closing?', detail: Math.random() < 0.05 ? 'Do not turn off console whenever this icon is on screen' : 'All unsaved progress will be lost', buttons: ['Save', 'Don’t save', 'Cancel'], defaultId: 0, cancelId: 2, noLink: true }) : 0
-    if (choice === 2) return
+    if (choice === 2) return void wantUpdate(false)
     quitting = true
     stopHosting?.()?.catch(() => {})
     BrowserWindow.getAllWindows().forEach((w) => w.hide())
@@ -262,7 +299,7 @@ else {
         for (const id of open) if (saved.has(id)) put.run(saved.get(id), Date.now(), id)
       }
       files.sync(true)
-      app.exit(0)
+      leave()
     }, 2500)
   })
 }
