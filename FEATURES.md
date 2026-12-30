@@ -4,8 +4,9 @@
 shared/version.js, "version" in package.json, and both "scripe" "version" lines in package-lock.json
 (package files drop leading zeros: 1.19.01 is written 1.19.1).
 Update the version for every feature addition (add 1 to the SECOND number, reset the third to 00) and every big fix (add 1 to the THIRD number). -->
-Version 1.47.00
+Version 1.47.01
 
+- 1.47.01: the interface is sized for the monitor it is on: text no longer shrinks on 1080p screens, everything grows on bigger ones, and the projects page's top bar and version number are readable everywhere.
 - 1.47.00: the installed Windows app updates itself: new versions download in the background, then a notice (or the File menu) offers "Update and restart".
 - 1.46.05: fixes for lost title page and beat sheet text, restoring versions (characters, shot marks, comments), undo on every tab, suggestions (nothing already in the script can change while suggesting), Final Draft and Fountain files, long shot captions, returning LAN guests, GIF pictures and forgotten desktop passwords. The server checks what reviewers change, and project files are written in pauses.
 - 1.46.04: a code is only made once the server address answers, and joining and starting show a progress notice.

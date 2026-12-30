@@ -175,10 +175,11 @@
 .gbar :is(.g-sub, .g-empty, .g-hint, .g-axis, .g-dates, .g-grid th) { font-size: 0.6875rem; font-weight: 400; color: var(--muted); }
 
 /* ---------- desktop scaling: interface sizes are in rem, and 1rem follows the window width ----------
-   16px at 2560 wide (1440p at 100%). The floor keeps text readable on small laptops.
+   16px from 1600 to 2560 wide (1080p and 1440p at 100%): those pixels are about as big, so the text has to be too.
+   Smaller windows get a little less, down to 13px, and bigger ones more. --win-w is set in zoom.js.
    The script page, board and storyboard stay in px because their layout is calculated in px. */
 @media screen and (min-width: 761px) and (min-height: 501px), screen and (min-width: 761px) and (pointer: fine) {
-  html { font-size: clamp(12px, calc(var(--win-w, 100vw) * 0.00625), 32px); }
+  html { font-size: max(clamp(13px, calc(var(--win-w, 100vw) * 0.01), 16px), min(calc(var(--win-w, 100vw) * 0.00625), 32px)); }
 }
 
 /* ---------- paper grain: fractal noise the browser calculates (feTurbulence), shown with the paper texture ---------- */

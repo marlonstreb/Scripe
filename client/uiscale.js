@@ -1,12 +1,15 @@
 // UI scale for the desktop app: the same zoom a browser does. Does nothing on the web.
 import { h } from './util.js'
+import { room } from './zoom.js'
 
 const desktop = window.scripeDesktop
 // "100%" is true paper size on a 27in 1440p screen: 108.8 dots per inch against the 96 a browser assumes
 const BASE = Math.hypot(2560, 1440) / 27 / 96
 // the home pages keep their own scale, separate from the editor's; their 100% is 70% of the editor's
 const atHome = () => !location.hash.startsWith('#/p/')
-const base = () => BASE * (atHome() ? 0.7 : 1)
+// a window with more room than that monitor has, such as a 4K one at 100%, gets everything bigger by the same share
+const grow = () => Math.max(1, room() / 2560)
+const base = () => BASE * (atHome() ? 0.7 : 1) * grow()
 const store = () => (atHome() ? 'scripe.uiscale.home' : 'scripe.uiscale.v2')
 const percent = () => Math.round((desktop.getZoom() / base()) * 10) * 10
 let label
@@ -28,6 +31,9 @@ if (desktop) {
     set(saved)
   }
   restore()
+  // moved to another monitor, or resized
+  let fitted = grow()
+  window.addEventListener('resize', () => { if (Math.abs(grow() - fitted) > 0.01) { fitted = grow(); restore() } })
   window.addEventListener('keydown', (e) => {
     if (!(e.ctrlKey || e.metaKey) || !['=', '+', '-'].includes(e.key)) return
     e.preventDefault()

@@ -1,0 +1,7 @@
+/* The projects page is drawn at 70% (uiscale.js), which left its smallest text unreadable on many monitors.
+   --page-zoom undoes that here: the px sizes are what ends up on screen, whatever the monitor or the zoom. */
+@media screen and (min-width: 761px) and (min-height: 501px), screen and (min-width: 761px) and (pointer: fine) {
+  .dash .topbar :is(.muted, input, button.signout) { font-size: max(.875rem, calc(13px / var(--page-zoom, 1))); }
+  .dash .topbar input.server-addr { width: 11.25rem; }
+  .app-ver { font-size: max(.75rem, calc(12px / var(--page-zoom, 1))); opacity: .65; }
+}
